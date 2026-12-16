@@ -18,6 +18,8 @@ missionNamespace setVariable ["rav_tactical_decisions", _decisions];
 private _assignmentState = [_objectives] call rav_fnc_processAssignments;
 private _plan = [_snapshot, _objectives] call rav_fnc_buildPlan;
 private _ordersIssued = [_plan] call rav_fnc_executePlan;
+private _coordination = [_objectives, _decisions] call rav_fnc_coordinateObjectiveOperations;
+private _operationPicture = [_objectives, _objectiveAssessments, _decisions] call rav_fnc_updateObjectiveOperations;
 private _automaticReinforcementRequests = [_objectives, _objectiveAssessments] call rav_fnc_generateReinforcementNeeds;
 private _reinforcementsDispatched = [_snapshot, _objectives, _decisions] call rav_fnc_processReinforcements;
 private _transportChanges = call rav_fnc_processTransport;
@@ -31,6 +33,12 @@ _state set ["lastObjectiveAssessments", _objectiveAssessments];
 _state set ["lastTacticalDecisions", _decisions];
 _state set ["plannedAssignments", count _plan];
 _state set ["ordersIssued", _ordersIssued];
+_state set ["objectiveCoordination", _coordination];
+_state set ["objectiveOperations", _operationPicture];
+_state set ["operationRoleChanges", _coordination getOrDefault ["roleChanges", 0]];
+_state set ["operationWaypointRetasks", _coordination getOrDefault ["waypointsRetasked", 0]];
+_state set ["operationRetaskFailures", _coordination getOrDefault ["retaskFailures", 0]];
+_state set ["objectiveOperationPhaseChanges", _operationPicture getOrDefault ["phaseChanges", 0]];
 _state set ["assignmentState", _assignmentState];
 _state set ["activeObjectiveAssignments", _assignmentState getOrDefault ["active", 0]];
 _state set ["arrivedObjectiveAssignments", _assignmentState getOrDefault ["arrived", 0]];
@@ -57,8 +65,8 @@ private _waitingTaskCount = _assignmentState getOrDefault ["waitingLocality", 0]
 private _recoveredWaypointCount = _assignmentState getOrDefault ["waypointRecovered", 0];
 private _retryCount = _assignmentState getOrDefault ["retried", 0];
 private _failureCount = _assignmentState getOrDefault ["failed", 0];
-if (_ordersIssued > 0 || {_recoveredWaypointCount > 0} || {_retryCount > 0} || {_failureCount > 0}) then {
-    ["Commander cycle: %1 plans, %2 orders, %3 active, %4 arrived, %5 locality-waiting, %6 waypoints restored, %7 retries, %8 failures, %9 intel contacts.", [count _plan, _ordersIssued, _activeTaskCount, _arrivedTaskCount, _waitingTaskCount, _recoveredWaypointCount, _retryCount, _failureCount, count _contacts]] call rav_fnc_log;
+if (_ordersIssued > 0 || {_recoveredWaypointCount > 0} || {_retryCount > 0} || {_failureCount > 0} || {(_coordination getOrDefault ["roleChanges", 0]) > 0} || {(_coordination getOrDefault ["waypointsRetasked", 0]) > 0} || {(_operationPicture getOrDefault ["phaseChanges", 0]) > 0}) then {
+    ["Commander cycle: %1 plans, %2 orders, %3 active, %4 arrived, %5 locality-waiting, %6 roles updated, %7 operation retasks, %8 objective phases changed, %9 failures.", [count _plan, _ordersIssued, _activeTaskCount, _arrivedTaskCount, _waitingTaskCount, _coordination getOrDefault ["roleChanges", 0], _coordination getOrDefault ["waypointsRetasked", 0], _operationPicture getOrDefault ["phaseChanges", 0], _failureCount]] call rav_fnc_log;
 };
 
 true

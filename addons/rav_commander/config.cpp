@@ -26,6 +26,8 @@ class CfgFunctions {
             class clearObjectiveWaypoint {};
             class issueObjectiveWaypoint {};
             class processAssignments {};
+            class coordinateObjectiveOperations {};
+            class updateObjectiveOperations {};
             class releaseAssignment {};
             class runCommander {};
             class reportContact {};

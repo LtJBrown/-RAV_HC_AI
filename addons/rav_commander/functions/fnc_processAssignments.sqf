@@ -162,7 +162,14 @@ private _stats = createHashMapFromArray [
                         private _desiredTaskPosition = if (_posture isEqualTo "HOLD" && {count _oldTarget >= 2}) then {
                             +_oldTarget
                         } else {
-                            [_objective, _posture, _record getOrDefault ["defenseSlot", 0], _decision] call rav_fnc_getObjectiveTaskPosition
+                            [
+                                _objective,
+                                _posture,
+                                _record getOrDefault ["defenseSlot", 0],
+                                _decision,
+                                _record getOrDefault ["operationRole", ""],
+                                _record getOrDefault ["operationRank", 0]
+                            ] call rav_fnc_getObjectiveTaskPosition
                         };
                         if (count _desiredTaskPosition < 2) then {_desiredTaskPosition = +_objectivePosition};
                         private _storedObjectivePosition = _record getOrDefault ["objectivePosition", _objectivePosition];

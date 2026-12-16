@@ -182,6 +182,10 @@ private _seenObjectiveIds = createHashMap;
     if (_assignmentStatus in ["ACTIVE", "ARRIVED", "WAIT_LOCALITY"] && {!(_objectiveId in _objectiveIds)}) then {
         _warnings pushBack format ["Objective assignment %1 references missing objective %2.", _assignmentKey, _objectiveId];
     };
+    private _operationRole = _assignment getOrDefault ["operationRole", ""];
+    if (_operationRole isNotEqualTo "" && {!(_operationRole in ["ASSAULT", "SUPPORT", "RESERVE", "SECURITY", "DEFENDER", "ANCHOR", "GARRISON"])}) then {
+        _warnings pushBack format ["Objective assignment %1 has unknown coordinated role %2.", _assignmentKey, _operationRole];
+    };
 };
 _counts set ["objectiveAssignments", count _assignments];
 _counts set ["objectiveAssignmentsActive", _assignmentActive];
@@ -191,6 +195,27 @@ _counts set ["objectiveAssignmentsReleasePending", _assignmentReleasePending];
 _counts set ["objectiveAssignmentsCancelPending", _assignmentCancelPending];
 _counts set ["objectiveAssignmentsFailed", _assignmentFailed];
 
+private _operations = missionNamespace getVariable ["rav_objective_operations", createHashMap];
+private _operationPhases = createHashMap;
+private _knownOperationPhases = ["UNASSIGNED", "DEPLOYING", "CONSOLIDATING", "ON_STATION", "ATTACKING", "CONTESTED", "WAIT_LOCALITY"];
+{
+    private _operationId = _x;
+    private _operation = _operations get _operationId;
+    private _phase = _operation getOrDefault ["phase", "UNKNOWN"];
+    _operationPhases set [_phase, (_operationPhases getOrDefault [_phase, 0]) + 1];
+    if !(_phase in _knownOperationPhases) then {
+        _warnings pushBack format ["Objective operation %1 has unknown phase %2.", _operationId, _phase];
+    };
+    if !(_operationId in _objectiveIds) then {
+        _warnings pushBack format ["Objective operation %1 has no registered objective.", _operationId];
+    };
+    if ((_operation getOrDefault ["assignedGroups", -1]) < 0 || {(_operation getOrDefault ["activeGroups", -1]) < 0} || {(_operation getOrDefault ["arrivedGroups", -1]) < 0}) then {
+        _warnings pushBack format ["Objective operation %1 contains a negative group count.", _operationId];
+    };
+} forEach (keys _operations);
+_counts set ["objectiveOperations", count _operations];
+_counts set ["objectiveOperationPhases", _operationPhases];
+
 private _result = createHashMapFromArray [
     ["ok", count _warnings isEqualTo 0],
     ["checkedAt", diag_tickTime],
@@ -198,7 +223,7 @@ private _result = createHashMapFromArray [
     ["warnings", _warnings]
 ];
 
-["Diagnostics complete: %1 warning(s), %2 objective(s), %3 assignment(s), %4 reserve(s), %5 transport asset(s), %6 supply point(s), %7 delivery record(s).", [count _warnings, count _objectives, count _assignments, count _reserves, count _assets, count _points, count _deliveries]] call rav_fnc_log;
+["Diagnostics complete: %1 warning(s), %2 objective(s), %3 assignment(s), %4 operation(s), %5 reserve(s), %6 transport asset(s), %7 supply point(s), %8 delivery record(s).", [count _warnings, count _objectives, count _assignments, count _operations, count _reserves, count _assets, count _points, count _deliveries]] call rav_fnc_log;
 {
     ["DIAGNOSTIC WARNING: %1", [_x]] call rav_fnc_log;
 } forEach _warnings;
