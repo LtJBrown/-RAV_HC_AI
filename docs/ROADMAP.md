@@ -7,6 +7,14 @@
 - [ ] Package all addons with Arma 3 Tools Addon Builder locally.
 - [ ] Import and compare upstream modular configs and source changes.
 
+## Milestone 0.4 — Autonomous reconnaissance (source implemented; runtime validation pending)
+- [x] Query Arma AI target knowledge from server-local friendly AI groups.
+- [x] Use last-known target positions instead of live hostile coordinates.
+- [x] Scope automatic contacts to the observing side.
+- [x] Expire contacts that are not refreshed.
+- [ ] Validate detection, stale-contact decay, and multiplayer locality in Arma.
+- [ ] Add contact fusion and classification.
+
 ## Milestone 1 — Compatibility and initialization
 - [ ] Map public NR6 module classes.
 - [ ] Map `NR6_fnc_*` entry points and legacy globals.

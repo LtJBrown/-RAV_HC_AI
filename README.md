@@ -1,7 +1,7 @@
 # RAV_HC_AI
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander modernization project informed by NR6-HAL.
 
-## Current status — 0.3.1 development build
+## Current status — 0.4.0 reconnaissance development build
 
 Included systems:
 - Server-side core initialization and a bounded strategic scheduler.
@@ -9,11 +9,13 @@ Included systems:
 - Friendly force assessment.
 - Objective assignment using priority, distance, and capacity limits.
 - Mission-fed intelligence contact reporting with expiry.
+- Automatic AI-observed hostile contact reporting using Arma target knowledge.
+- Side-scoped intelligence so each commander evaluates reports available to its own side.
 - Coarse objective threat and friendly-defense estimates.
 - DEFEND, REINFORCE, ATTACK, and HOLD planning recommendations.
 - Basic MOVE waypoint execution for eligible server-local AI-only groups.
 
-**This is an early development build, not a complete NR6-HAL replacement and not yet verified in-game.** Automatic enemy detection is not implemented. Intelligence contacts must be supplied by mission scripts. Tactical postures currently influence assignment scoring; they do not yet implement full combat doctrine.
+**This is an early development build, not a complete NR6-HAL replacement and not yet verified in-game.** Automatic reconnaissance is now implemented in an initial form using server-local AI knowledge. It is not a magical sensor: only contacts known to eligible friendly AI groups are reported, and positions use Arma last-known target knowledge. Player groups and headless-client-local groups are not sensor sources yet. Tactical postures currently influence assignment scoring; they do not yet implement full combat doctrine.
 
 ## Requirements
 - Arma 3 (server and client versions should match).
@@ -44,9 +46,9 @@ The core currently starts its commander loop on the server. Mission authors reta
 The source tree and addon registration have been reviewed for expected file placement. No PBO build, Arma startup test, dedicated-server test, or mission regression test has been completed. Do not treat this package as a production-ready release.
 
 ## Next development priorities
-1. Add automatic sensor/detection reporting and contact fusion.
-2. Implement reserve and reinforcement management.
-3. Implement transport tasking and logistics.
-4. Add headless-client locality handoff.
-5. Build NR6-HAL mission/module compatibility adapters.
-6. Add repeatable in-game regression missions.
+1. Validate AI target-knowledge reporting in dedicated-server missions.
+2. Add multi-source contact fusion, uncertainty handling, and contact classification.
+3. Implement reserve and reinforcement management.
+4. Implement transport tasking and logistics.
+5. Add headless-client locality handoff.
+6. Build NR6-HAL mission/module compatibility adapters.

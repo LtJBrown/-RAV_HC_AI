@@ -43,8 +43,10 @@ private _groups = _snapshot getOrDefault ["groups", []];
     {
         private _contact = _x;
         private _contactSide = _contact getOrDefault ["side", sideUnknown];
+        private _observerSide = _contact getOrDefault ["observerSide", sideUnknown];
 
         if (
+            (_observerSide isEqualTo sideUnknown || {_observerSide isEqualTo _side}) &&
             !(_contactSide isEqualTo _side) &&
             {!(_contactSide isEqualTo civilian)} &&
             {!(_contactSide isEqualTo sideUnknown)}

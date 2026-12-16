@@ -74,3 +74,12 @@ The latest summary is also stored in `rav_core_state` under `lastObjectiveAssess
 - Existing waypoint execution remains limited to AI-only groups local to the server.
 - Headless-client locality support is not implemented.
 - No Addon Builder PBO packaging or in-game validation has yet been performed. Test on a disposable mission before operational use.
+
+
+## Milestone 0.4 — AI-observed reconnaissance
+
+`rav_fnc_scanContacts` queries `targetsQuery` for each server-local, friendly, AI-only group leader. It confirms the target through `targetKnowledge` and uses the returned last-known position and error margin. It does not read the hostile object's current position. Reports are grouped by hostile group and observing side; strength is the number of distinct hostile entities observed, not the actual group roster.
+
+Automatic reports use source `AI_SENSOR`, a 45-second TTL, and an `observerSide` field. Objective assessment only consumes side-scoped reports for the objective's side. Mission-authored reports that omit observer side remain global for backward compatibility.
+
+Limitations: player-containing groups and headless-client-local groups are not scanned; target knowledge is only as good as Arma's AI simulation and server locality; the initial implementation does not classify contacts by vehicle/infantry role or fuse uncertainty ellipses.

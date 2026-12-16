@@ -22,6 +22,7 @@ class CfgFunctions {
             class executePlan {};
             class runCommander {};
             class reportContact {};
+            class scanContacts {};
             class removeContact {};
             class pruneContacts {};
             class assessObjectives {};
