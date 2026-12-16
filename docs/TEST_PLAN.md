@@ -48,3 +48,15 @@ Record the observer group, target side, target age, targetKnowledge last-seen po
 
 ## Performance measurements
 Capture server FPS, HC FPS, scheduler cycle duration, time spent in terrain sampling, number of groups evaluated, number of remote executions, number of waypoints created/deleted, transport retries and cache/un-cache churn.
+
+
+## Milestone 0.5 intelligence fusion tests
+
+1. Place two or more server-local AI groups on the same friendly side with line of sight to one hostile group.
+2. Confirm the scanner reports one side-scoped track for the hostile group, not one track per observer.
+3. Confirm `sourceCount` reflects distinct reporting groups and `errorMargin` decreases when a more accurate report is fused.
+4. Move the hostile group between observations and confirm the reported position remains based on target knowledge, not a live position read.
+5. Test infantry, tank, aircraft, ship, ground vehicle, and static weapon contacts; verify their category values.
+6. Confirm objective threat scoring weights armor and aircraft above infantry while reducing uncertain-position contributions.
+7. Confirm player-containing groups and headless-client-local groups are not used as sensor sources.
+8. Confirm contacts expire when no fresh AI observation arrives.

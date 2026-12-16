@@ -22,10 +22,11 @@
 - [ ] Create minimal mission proving old modules initialize.
 
 ## Milestone 2 — Core command pipeline
-- [ ] Intelligence snapshot.
-- [ ] Force readiness snapshot.
+- [x] Intelligence snapshot.
+- [x] Initial contact classification and multi-source report fusion.
+- [x] Force readiness snapshot.
 - [ ] Objective model.
-- [ ] Task planning and reservation.
+- [x] Initial task planning and reservation.
 - [ ] Locality-aware dispatch.
 - [ ] Task verification and recovery.
 

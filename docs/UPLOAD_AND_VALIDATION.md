@@ -24,6 +24,10 @@ Use Arma 3 Tools Addon Builder. Follow `ADDON_BUILDER_GUIDE.md`. Build each addo
 - Register a test objective and verify that only eligible server-local AI-only groups receive RAV movement orders.
 - Test contact reporting, expiry, threat assessment, player-group exclusion, group locality changes, and waypoint ownership.
 
+## Current source milestone
+
+Milestone 0.5 adds contact classification and multi-source fusion. The intelligence system remains an early implementation and requires in-game calibration.
+
 ## Validation status
 
 This source package has not been built with Addon Builder or tested in Arma 3. Passing the checklist above is required before treating it as usable on a live server.

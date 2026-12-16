@@ -1,7 +1,7 @@
 # RAV_HC_AI
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander modernization project informed by NR6-HAL.
 
-## Current status — 0.4.0 reconnaissance development build
+## Current status — 0.5.0 intelligence fusion development build
 
 Included systems:
 - Server-side core initialization and a bounded strategic scheduler.
@@ -11,11 +11,14 @@ Included systems:
 - Mission-fed intelligence contact reporting with expiry.
 - Automatic AI-observed hostile contact reporting using Arma target knowledge.
 - Side-scoped intelligence so each commander evaluates reports available to its own side.
+- Contact classification for infantry, armor, aircraft, naval, ground vehicles, and static weapons.
+- Multi-source contact fusion using observer-specific position uncertainty.
+- Category- and uncertainty-weighted objective threat estimates.
 - Coarse objective threat and friendly-defense estimates.
 - DEFEND, REINFORCE, ATTACK, and HOLD planning recommendations.
 - Basic MOVE waypoint execution for eligible server-local AI-only groups.
 
-**This is an early development build, not a complete NR6-HAL replacement and not yet verified in-game.** Automatic reconnaissance is now implemented in an initial form using server-local AI knowledge. It is not a magical sensor: only contacts known to eligible friendly AI groups are reported, and positions use Arma last-known target knowledge. Player groups and headless-client-local groups are not sensor sources yet. Tactical postures currently influence assignment scoring; they do not yet implement full combat doctrine.
+**This is an early development build, not a complete NR6-HAL replacement and not yet verified in-game.** Automatic reconnaissance and initial multi-source intelligence fusion are implemented using server-local AI knowledge. It is not a magical sensor: only contacts known to eligible friendly AI groups are reported, and positions use Arma last-known target knowledge. Player groups and headless-client-local groups are not sensor sources yet. Tactical postures currently influence assignment scoring; they do not yet implement full combat doctrine.
 
 ## Requirements
 - Arma 3 (server and client versions should match).
@@ -47,7 +50,7 @@ The source tree and addon registration have been reviewed for expected file plac
 
 ## Next development priorities
 1. Validate AI target-knowledge reporting in dedicated-server missions.
-2. Add multi-source contact fusion, uncertainty handling, and contact classification.
+2. Validate confidence calibration and contact classification in dedicated-server missions.
 3. Implement reserve and reinforcement management.
 4. Implement transport tasking and logistics.
 5. Add headless-client locality handoff.

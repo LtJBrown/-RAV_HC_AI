@@ -55,8 +55,21 @@ private _groups = _snapshot getOrDefault ["groups", []];
             if (_distance <= 5000) then {
                 private _confidence = _contact getOrDefault ["confidence", 0];
                 private _strength = _contact getOrDefault ["strength", 0];
+                private _category = _contact getOrDefault ["category", "UNKNOWN"];
+                private _classWeight = switch (_category) do {
+                    case "ARMORED": {2.5};
+                    case "AIR": {2.2};
+                    case "GROUND_VEHICLE": {1.5};
+                    case "STATIC_WEAPON": {1.4};
+                    case "NAVAL": {1.4};
+                    case "INFANTRY": {1.0};
+                    case "MIXED": {1.6};
+                    default {1.0};
+                };
+                private _errorMargin = _contact getOrDefault ["errorMargin", 0];
+                private _positionConfidence = 1 - (((_errorMargin max 0) / 5000) min 0.8);
                 private _distanceFactor = 1 - ((_distance / 5000) * 0.65);
-                private _contribution = _strength * _confidence * _distanceFactor;
+                private _contribution = _strength * _confidence * _positionConfidence * _classWeight * _distanceFactor;
                 _threatScore = _threatScore + _contribution;
                 _nearbyContacts pushBack (_contact get "id");
             };

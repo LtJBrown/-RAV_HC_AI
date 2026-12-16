@@ -23,6 +23,8 @@ class CfgFunctions {
             class runCommander {};
             class reportContact {};
             class scanContacts {};
+            class classifyContact {};
+            class fuseContacts {};
             class removeContact {};
             class pruneContacts {};
             class assessObjectives {};
