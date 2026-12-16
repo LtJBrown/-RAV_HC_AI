@@ -7,3 +7,15 @@ Place reproducible Arma 3 test missions and expected results here. Each issue re
 - expected result
 - actual result
 - server and client RPT files
+
+## Milestone 0.7 transport test scenario
+
+1. Create a server-local AI crewed transport vehicle and two same-side AI passenger groups.
+2. Register the vehicle with an explicit cargo capacity and role.
+3. Submit a transport request from a safe pickup marker to a safe destination marker.
+4. Confirm the state sequence QUEUED, TO_PICKUP, BOARDING, EN_ROUTE, DISEMBARKING, COMPLETE.
+5. Confirm every living passenger boards before transit and exits before the asset returns to AVAILABLE.
+6. Repeat with an over-capacity request, a player-containing group, a wrong-side group, a destroyed vehicle, and an expired request.
+7. Review the server RPT and confirm no script errors or unintended waypoint retention.
+
+Do not test on a live operation server until the complete scenario passes in a disposable dedicated-server mission.

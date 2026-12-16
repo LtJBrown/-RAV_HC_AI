@@ -10,3 +10,17 @@ class CfgPatches {
         author = "RAV HC AI Development";
     };
 };
+
+class CfgFunctions {
+    class rav {
+        class transport {
+            file = "\\z\\rav\\addons\\transport\\functions";
+            class registerTransport {};
+            class unregisterTransport {};
+            class requestTransport {};
+            class processTransport {};
+            class cancelTransport {};
+            class releaseTransport {};
+        };
+    };
+};

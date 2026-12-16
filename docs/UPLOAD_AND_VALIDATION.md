@@ -26,7 +26,7 @@ Use Arma 3 Tools Addon Builder. Follow `ADDON_BUILDER_GUIDE.md`. Build each addo
 
 ## Current source milestone
 
-Milestone 0.5 adds contact classification and multi-source fusion. The intelligence system remains an early implementation and requires in-game calibration.
+Milestone 0.7 adds a ground-transport request state machine. Milestone 0.6 adds reserve and reinforcement management. Milestone 0.5 adds contact classification and multi-source fusion. These systems remain early implementations and require in-game calibration.
 
 ## Validation status
 
@@ -41,3 +41,13 @@ This source package has not been built with Addon Builder or tested in Arma 3. P
 - Verify registered reserve groups do not receive ordinary objective allocator waypoints.
 - Release a deployed reserve and verify it returns to AVAILABLE.
 - Expire a request and verify it is not dispatched.
+
+## Ground transport tests
+- Register a server-local transport vehicle and verify its side, capacity, and role are recorded.
+- Submit a same-side AI passenger request within vehicle capacity and verify the asset moves to pickup.
+- Verify passengers board before the vehicle receives its destination waypoint.
+- Verify passengers disembark and the asset returns to AVAILABLE.
+- Verify wrong-side, non-local, player-containing, dead, and over-capacity requests are rejected or not assigned.
+- Verify queued requests expire and destroyed or non-local assets fail safely.
+- Verify boarding timeout reports failure and requires mission-side recovery.
+- Repeat with road vehicles on varied terrain and inspect the server RPT.

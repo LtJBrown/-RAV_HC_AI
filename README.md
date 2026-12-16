@@ -1,7 +1,7 @@
 # RAV_HC_AI
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander modernization project informed by NR6-HAL.
 
-## Current status — 0.6.0 reinforcement management development build
+## Current status — 0.7.0 transport management development build
 
 Included systems:
 - Server-side core initialization and a bounded strategic scheduler.
@@ -32,7 +32,7 @@ Build and package the addons with Arma 3 Tools Addon Builder.
 - `addons/rav_core`: initialization, state, diagnostics, scheduler, and group snapshot.
 - `addons/rav_commander`: objectives, intelligence contacts, assessments, tactical recommendations, assignment, and waypoint execution.
 - `addons/rav_compat`: reserved for NR6-HAL mission-facing compatibility; compatibility is not implemented yet.
-- `addons/rav_transport`: planned transport system scaffold.
+- `addons/rav_transport`: transport asset registration, request queue, and transport state machine.
 - `addons/rav_reinforcements`: planned reinforcement system scaffold.
 - `docs`: architecture, audit, roadmap, integration, and test notes.
 - `tests`: planned mission-based regression scenarios.
@@ -52,11 +52,18 @@ The source tree and addon registration have been reviewed for expected file plac
 - Queued, expiring reinforcement requests.
 - Side- and role-compatible reserve selection and dispatch.
 - Explicit reserve release and lifecycle tracking.
+- Registered existing transport vehicles with side, role, capacity, and priority.
+- Queued AI group transport requests with pickup and destination positions.
+- Server-side transport phases for pickup, boarding, transit, and disembarkation.
+- Manual transport asset release with an onboard-passenger safety check.
+- Vehicle-loss, request-expiry, and boarding-timeout failure states.
+
+## Current limitations
+Transport is ground-vehicle focused and uses existing registered assets. It does not spawn vehicles, teleport passengers, perform threat-aware route planning, or automatically recover stranded groups. Passenger groups and transport assets must be server-local AI. Air transport, headless-client handoff, supply delivery, and in-game validation remain future work.
 
 ## Next development priorities
-1. Validate AI target-knowledge reporting in dedicated-server missions.
-2. Validate confidence calibration and contact classification in dedicated-server missions.
-3. Implement reserve and reinforcement management.
-4. Implement transport tasking and logistics.
-5. Add headless-client locality handoff.
-6. Build NR6-HAL mission/module compatibility adapters.
+1. Validate transport boarding and disembarkation in dedicated-server missions.
+2. Add route safety and threat-aware LZ selection.
+3. Add headless-client locality handoff.
+4. Add supply/fuel/ammunition/repair delivery workflows.
+5. Build NR6-HAL mission/module compatibility adapters.

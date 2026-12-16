@@ -38,12 +38,20 @@
 - [ ] Automatic reinforcement need calculation from objective threat.
 - [ ] Headless-client reserve handoff and deployment verification.
 
-## Milestone 3 — Transport and logistics
-- [ ] Unified ground/air transport state machine.
-- [ ] Boarding/disembarking verification.
-- [ ] Safe LZ and route AA-threat checks.
-- [ ] Timeout, asset loss and passenger loss recovery.
-- [ ] Ammunition/fuel/repair/medical support logic.
+## Milestone 0.7 — Ground transport management (source implemented; runtime validation pending)
+- [x] Register existing server-local transport vehicles with side, role, capacity, and priority.
+- [x] Queue AI-only passenger group requests with pickup and destination positions.
+- [x] Select a compatible asset and dispatch it to pickup.
+- [x] Verify boarding, transit, and disembarkation phases.
+- [x] Track request expiry, vehicle loss, and boarding timeout.
+- [ ] Validate vehicle pathing, boarding, and disembarkation in Arma.
+- [ ] Add threat-aware route and landing-zone selection.
+- [ ] Add air transport and headless-client locality handoff.
+
+## Milestone 3 — Logistics support
+- [ ] Ammunition/fuel/repair/medical supply delivery logic.
+- [ ] Asset resupply and service-state tracking.
+- [ ] Logistics point and supply stock model.
 
 ## Milestone 4 — Reinforcements and air operations
 - [ ] Need-based force selection.
