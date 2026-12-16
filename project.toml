@@ -1,0 +1,17 @@
+name = "RAV_HC_AI"
+prefix = "rav"
+author = "RAV HC AI Development"
+mainprefix = "z"
+
+[version]
+major = 0
+minor = 3
+patch = 0
+git_hash = 0
+
+[files]
+include = [
+    "mod.cpp",
+    "README.md",
+    "LICENSE",
+]
