@@ -10,3 +10,17 @@ class CfgPatches {
         author = "RAV HC AI Development";
     };
 };
+
+class CfgFunctions {
+    class rav {
+        class commander {
+            file = "\z\rav\addons\commander\functions";
+            class registerObjective {};
+            class unregisterObjective {};
+            class assessForces {};
+            class buildPlan {};
+            class executePlan {};
+            class runCommander {};
+        };
+    };
+};
