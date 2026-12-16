@@ -11,11 +11,11 @@
 2. **Normalize** — convert legacy globals and objects into validated internal records.
 3. **Assess** — estimate force balance, threat, readiness, distance, terrain and objective priority.
 4. **Plan** — produce candidate tasks with explicit preconditions, priority and expiry.
-5. **Allocate** — reserve groups and support assets without double-booking.
-6. **Dispatch** — issue commands on the locality owner through narrow functions.
-7. **Verify** — monitor waypoint/task progress, timeout and detect stuck or invalid assignments.
-8. **Recover** — cancel, replan, release reservations or request transport as appropriate.
-9. **Report** — publish compact status updates for players and diagnostics.
+5. **Allocate** — reserve groups and support assets without double-booking; retained objective assignments consume capacity across cycles.
+6. **Dispatch** — issue commands only to server-local, AI-only groups through the objective-waypoint helper.
+7. **Verify** — track arrival, objective movement, group/player changes, locality, and route progress.
+8. **Recover** — retry a stalled route twice, defer while the group is in combat, then fail with a cooldown; allow explicit release and objective-removal cleanup.
+9. **Report** — publish task-state counts and integrity warnings through diagnostics.
 
 ## Core data contracts
 - `RAV_IntelSnapshot`: timestamp, side, known contacts and confidence/age metadata.
@@ -31,3 +31,10 @@ Failure states: `ABORTED`, `TIMED_OUT`, `ASSET_LOST`, `PASSENGER_LOST`, `NO_SAFE
 
 ## Compatibility adapter
 The `rav_compat` addon will map legacy mission-facing module classes, variables and function names into the new internal contracts. The adapter must not duplicate strategic logic.
+
+
+## Objective assignment records
+
+`rav_commander_assignments` is a missionNamespace HashMap keyed by stable RAV group keys. Records retain the group, side, objective ID, target position, state, owned waypoint index, progress timestamp, distance baseline, retry count, and terminal reason/timestamp. ACTIVE, ARRIVED, and WAIT_LOCALITY assignments reserve objective capacity. ARRIVED groups remain assigned as local garrisons until released or invalidated.
+
+The commander never sends remote commands to a headless client. A group that becomes non-local enters WAIT_LOCALITY and retains its reservation. Assignment processing resumes if the group returns to server locality.

@@ -28,14 +28,14 @@
 - [ ] Objective model.
 - [x] Initial task planning and reservation.
 - [ ] Locality-aware dispatch.
-- [ ] Task verification and recovery.
+- [x] Basic objective task verification and recovery (see milestone 1.2.0).
 
 ## Milestone 0.6 — Reinforcement management (source implemented; runtime validation pending)
 - [x] Explicit reserve registration and roles.
 - [x] Queued, expiring reinforcement requests.
 - [x] Side-, role-, locality-, and player-safe reserve selection.
 - [x] Dispatch and explicit release lifecycle.
-- [ ] Automatic reinforcement need calculation from objective threat.
+- [x] Automatic reinforcement need calculation from objective threat (milestone 1.1.2).
 - [ ] Headless-client reserve handoff and deployment verification.
 
 ## Milestone 0.7 — Ground transport management (source implemented; runtime validation pending)
@@ -53,7 +53,7 @@
 - [x] AMMO, FUEL, REPAIR, and MEDICAL stock categories.
 - [x] Prioritized, expiring supply requests with atomic fulfillment.
 - [ ] Physical delivery through ground/air transport.
-- [ ] Asset resupply and service-state adapters.
+- [x] Initial explicit stock-backed vehicle/group service adapter (milestone 1.1.2); advanced/mod-specific service adapters remain future work.
 - [ ] Consumption, replenishment, and mod-specific logistics integration.
 
 ## Milestone 0.9 — Physical supply delivery (source implemented; runtime validation pending)
@@ -116,3 +116,29 @@
 - [ ] Add automated Arma regression scenarios for automatic request thresholds and cooldown.
 - [ ] Validate service actions on vanilla and modded vehicles in dedicated multiplayer.
 - [ ] Add physical cargo objects and actual vehicle/infantry rearm adapters where supported.
+
+
+## Milestone 1.2.0 — Objective assignment lifecycle (source implemented; runtime validation pending)
+- [x] Persist assignments across commander cycles and reserve objective capacity.
+- [x] Prevent duplicate objective tasking for already assigned groups.
+- [x] Add stable mission-local group identity keys.
+- [x] Track assignment states: ACTIVE, ARRIVED, WAIT_LOCALITY, FAILED, CANCELLED, RELEASE_PENDING, and RELEASED.
+- [x] Complete assignments on arrival while retaining the group as an objective garrison.
+- [x] Retask a group when its registered objective moves more than 150 m.
+- [x] Cancel assignments when objectives are removed or change side.
+- [x] Release assignments when a player joins the group or a mission script explicitly releases it.
+- [x] Detect stalled movement, defer retry timers while the group is in COMBAT, and allow two waypoint retries before failure.
+- [x] Apply a five-minute cooldown before retrying a failed assignment to the same objective.
+- [x] Add assignment-state diagnostics and a configurable objective arrival radius.
+- [ ] Validate every state transition in Arma singleplayer, hosted multiplayer, and dedicated-server missions.
+- [ ] Validate waypoint ownership cleanup when mission scripts add/delete waypoints during active assignments.
+
+
+## Milestone 1.2.1 — Objective lifecycle hardening
+- [x] Make RAV waypoint cleanup robust to waypoint-index changes and mission-side waypoint movement.
+- [x] Enforce one tagged RAV MOVE waypoint per managed group when issuing or restoring an objective task.
+- [x] Restore externally deleted RAV waypoints without consuming stuck-route retries.
+- [x] Ensure failed waypoint restoration/retry paths clear RAV assignment markers and remain terminal for the cooldown.
+- [x] Retain objective capacity while cancellation cleanup is waiting for locality.
+- [x] Expand diagnostics for duplicate objectives, assignment identity, active waypoint integrity, and pending lifecycle states.
+- [ ] Validate waypoint deletion/movement, locality changes, and failure cleanup in Arma.

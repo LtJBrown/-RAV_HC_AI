@@ -84,3 +84,35 @@ Capture server FPS, HC FPS, scheduler cycle duration, time spent in terrain samp
 - Create a FAILED delivery with stockReserved=true and verify explicit reconciliation warning.
 - Confirm the diagnostic function does not mutate any mission state records.
 - Confirm the returned HashMap is stored in `rav_last_diagnostics` and warnings appear in the server RPT.
+
+
+## Milestone 1.2 objective assignment lifecycle regression
+
+1. Register one objective with capacity 2 and assign three server-local AI-only groups. Confirm only two groups receive RAV objective assignments.
+2. Run multiple commander cycles. Confirm the same groups retain their assignment records and do not receive a new waypoint each cycle.
+3. Move one assigned group inside the configured arrival radius. Confirm its status becomes ARRIVED and it continues consuming objective capacity.
+4. Move the arrived group outside the radius. Confirm RAV issues a new objective waypoint and returns it to ACTIVE.
+5. Move the objective marker/registration position more than 150 m. Confirm the tracked group receives an updated RAV waypoint.
+6. Unregister the objective. Confirm its assignments are cancelled and RAV-owned waypoints are removed when the group is server-local.
+7. Add a player to an assigned group. Confirm RAV releases the assignment and does not redirect the player-containing group.
+8. Change group locality away from the server. Confirm the record enters WAIT_LOCALITY, continues reserving capacity, and issues no remote command. Return locality to the server and confirm processing resumes.
+9. Block a route in a disposable mission. Confirm RAV waits 240 seconds without measurable progress, retries at most twice, then marks the task FAILED and applies a 300-second cooldown before retrying that same objective.
+10. Put a group in COMBAT while it is not making route progress. Confirm the stuck timer is deferred until it leaves COMBAT.
+11. Call `[group myAIUnit] call rav_fnc_releaseAssignment;` and confirm status becomes RELEASED and only the RAV waypoint is removed. Repeat while the group is non-local and verify cleanup is deferred.
+12. Run diagnostics and verify assignment counts and warnings match the mission state.
+
+Record server/client RPT files and inspect waypoint lists before and after each cleanup test. The runtime tests above remain unperformed by the source build.
+
+
+## Milestone 1.2.1 objective lifecycle hardening regression
+
+1. Start with one ACTIVE assignment and verify exactly one waypoint named `RAV_HC_AI_OBJECTIVE` exists for its group.
+2. Delete the RAV waypoint from the Eden/debug console while leaving the group outside its arrival radius and out of combat. On the next commander cycle, confirm RAV recreates one tagged MOVE waypoint and does not increment the stuck retry count. Repeat during COMBAT and confirm restoration is deferred until combat ends.
+3. Move the RAV-tagged waypoint manually to a different position. Confirm cleanup/reissue removes the tagged RAV waypoint rather than leaving a duplicate behind.
+4. Add unrelated MOVE, SAD, and CYCLE waypoints to the same group. Cause assignment cancellation or release; confirm unrelated waypoints remain.
+5. Shift the objective less than 150 m and more than 150 m. Confirm the documented waypoint update behavior and ensure only one RAV-tagged waypoint remains.
+6. Force waypoint issuance to fail in a test harness (for example, use an invalid/deleted group before dispatch); confirm the record becomes FAILED, RAV group variables clear when local, and the record does not retry during its cooldown.
+7. Make the objective invalid while the group is non-local. Confirm CANCEL_PENDING continues to count against objective capacity until cleanup is possible.
+8. Run diagnostics during ACTIVE, ARRIVED, WAIT_LOCALITY, RELEASE_PENDING, and CANCEL_PENDING states. Confirm counts and warnings reflect the actual state.
+
+Capture the group waypoint list, `rav_commander_assignments`, diagnostics HashMap, and RPT output for each case.

@@ -26,11 +26,11 @@ Use Arma 3 Tools Addon Builder. Follow `ADDON_BUILDER_GUIDE.md`. Build each addo
 
 ## Current source milestone
 
-Milestones 0.5–1.1 add contact classification/fusion, reserve management, ground transport, supply inventory and delivery, logistics recovery, and on-demand diagnostics. These systems remain early implementations and require in-game calibration.
+Milestones 0.5–1.2 add contact classification/fusion, reinforcement management, ground transport, supply inventory/delivery, explicit supply services, logistics recovery, diagnostics, and objective assignment lifecycle management. These systems remain early implementations and require in-game calibration.
 
 ## Validation status
 
-The 1.1.1 source package has passed repository-level static checks and ZIP integrity validation, but has not been built with Addon Builder or tested in Arma 3. Passing the checklist above is required before treating it as usable on a live server.
+The 1.2.0 source package has passed repository-level static checks and ZIP integrity validation, but has not been built with Addon Builder or tested in Arma 3. Passing the checklist above is required before treating it as usable on a live server.
 
 
 ## Reinforcement management tests
@@ -83,3 +83,16 @@ Call `[] call rav_fnc_runDiagnostics;` on the server after mission state has bee
 - Diagnostics is registered in `rav_core` CfgFunctions.
 - Transport and logistics CfgFunctions paths must match their `$PBOPREFIX$` values.
 - Server startup is owned by the CfgFunctions post-init function after function compilation.
+
+
+## 1.2.0 objective-assignment lifecycle
+- Commander assignments persist across cycles and reserve objective capacity.
+- Objective arrival, target movement/removal, group/player changes, locality transitions, stuck-route retry, and manual release are tracked.
+- RAV-owned waypoints are named `RAV_HC_AI_OBJECTIVE`; cleanup verifies name, type, and target position before deletion.
+- Mission authors can release one assignment with `[group myAIUnit] call rav_fnc_releaseAssignment;`.
+- Review `OBJECTIVE_ASSIGNMENT_LIFECYCLE.md` and run the 1.2 regression cases before live deployment.
+
+
+## 1.2.1 source status
+
+The 1.2.1 package is a local development build based on the audited 1.1.2 GitHub main commit plus the local 1.2.0/1.2.1 objective assignment lifecycle implementation. It has not been pushed to the remote repository. Upload the complete extracted project tree from the ZIP to the repository's `main` branch, replacing existing project files while preserving the repository metadata. Review the diff before committing.

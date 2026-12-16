@@ -7,8 +7,11 @@ This is the first functional, deliberately limited commander loop:
 1. Collects the server-visible group snapshot.
 2. Builds a side-based force assessment.
 3. Scores registered objectives by priority and distance.
-4. Assigns server-local, AI-only groups within each objective's capacity/range.
-5. Issues a `MOVE` waypoint for a changed assignment.
+4. Scores objectives using priority, threat urgency, distance, and remaining group capacity.
+5. Retains active assignments across cycles so objective capacity is not reset and groups are not repeatedly retasked.
+6. Issues a `MOVE` waypoint for a new assignment and records its lifecycle.
+7. Verifies arrival, objective movement/removal, player takeover, locality changes, and stalled routes.
+8. Retries a stalled route twice (unless the group is in COMBAT), then fails it with a five-minute same-objective cooldown.
 
 It does not yet perform enemy intelligence fusion, attack/defend task selection, transport coordination, reinforcement management, or High Command integration.
 
@@ -49,17 +52,29 @@ Remove an objective with:
 - Only the server registers objectives and runs strategic planning.
 - Only groups local to the server are considered for autonomous tasking.
 - Groups containing player units are excluded from autonomous movement orders.
-- RAV creates or replaces only the waypoint index it tracks on each group. Other mission waypoints are left alone.
+- RAV tracks its objective waypoint index and checks the RAV waypoint name, type, and position before deleting it. Other mission waypoints should be left alone; missions that insert/delete waypoints while RAV assignments are active still require runtime regression testing.
 - No `CfgRemoteExec` entry is added. Headless-client locality handoff is not implemented in this milestone.
 - If a group migrates to a headless client, RAV skips it until locality support is implemented.
 
 ## Current limitations
 
-- This is a basic objective movement allocator, not a complete tactical commander.
+- This is an objective task allocator with lifecycle recovery, not a complete tactical commander.
 - Objective ownership and validity are supplied by the mission; RAV does not capture or validate objectives.
-- Scoring currently uses priority minus distance penalty. Threat, supply, terrain, objective state, and force ratios are not yet included.
+- Scoring uses objective priority, tactical urgency, distance, and assignment fill ratio. Terrain, supply availability, and a detailed combat-power model are not included.
 - The implementation has not been packaged with Addon Builder or tested in Arma 3. Validate on a disposable test mission before using it in a live operation.
 
 ## Suggested test
 
 Create two opposing AI groups and two markers. Register one objective for each side. Confirm that only AI-only server-local groups receive a MOVE waypoint, player-containing groups remain untouched, and removing an objective prevents new assignments.
+
+
+## Assignment lifecycle API
+
+The sixth objective argument remains maximum assignment distance. A seventh optional argument sets the arrival radius (25–500 m, default 100 m). Existing six-argument mission calls remain compatible.
+
+```sqf
+["OBJ_ALPHA", west, getMarkerPos "obj_alpha", 75, 2, 10000, 125] call rav_fnc_registerObjective;
+[group myAIUnit] call rav_fnc_releaseAssignment;
+```
+
+Run `[] call rav_fnc_runDiagnostics;` to review counts of active, arrived, locality-waiting, and failed objective assignments.
