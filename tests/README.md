@@ -28,3 +28,8 @@ Do not test on a live operation server until the complete scenario passes in a d
 ## 1.4.0 coordinated objective operations smoke test
 
 `tests/coordinated_operations_smoke.sqf` validates role-specific destination geometry and objective-operation phase transitions using synthetic records. It does not spawn units or command live groups. Multi-group role assignment, locality, and waypoint behavior still require the dedicated-server scenarios in `docs/TEST_PLAN.md`.
+
+
+## 1.5.0 terrain-aware position selector smoke test
+
+`tests/terrain_positioning_smoke.sqf` exercises role-specific terrain candidate selection, water/slope limits, bounded candidate counts, result metadata, and cache-hit behavior. Set `rav_test_terrain_position` to a known land location before running. The test does not spawn units or issue waypoints; map suitability and live AI movement still require dedicated-server scenarios.

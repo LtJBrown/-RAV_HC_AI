@@ -171,3 +171,17 @@
 - [ ] Validate multi-group role stability and waypoint behavior in Arma.
 - [ ] Replace geometric support/ring placements with terrain-aware position selection.
 - [ ] Add explicit fire-support, artillery, aviation, and combined-arms execution adapters.
+
+
+## Milestone 1.5.0 — Terrain-aware tactical positioning (source implemented; runtime validation pending)
+- [x] Add a bounded candidate selector for preferred tactical destinations.
+- [x] Reject water candidates and terrain slopes above the configured 45 percent ceiling.
+- [x] Score cover from terrain buildings, trees, bushes, rocks, walls, and bunkers.
+- [x] Include relative elevation and road-exposure terms in the role-specific score.
+- [x] Retain last-known hostile-track spacing for assault, support, and reserve elements.
+- [x] Add a 30-minute result cache with a 256-entry cap.
+- [x] Expose per-cycle positioning metrics in commander state and read-only diagnostics.
+- [x] Add a mission-side terrain-positioning smoke test and update coordinated-operation expectations.
+- [ ] Validate candidate quality across flat, mountainous, forested, urban, and coastal terrains.
+- [ ] Measure server cost with 10, 25, and 50 assigned groups on a dedicated server.
+- [ ] Add pathability and line-of-sight checks only after profiling the terrain selector in-game.

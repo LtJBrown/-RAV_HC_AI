@@ -1,4 +1,4 @@
-# Tactical doctrine — 1.3.0 posture and 1.4.0 coordinated operations
+# Tactical doctrine — RAV 1.3.0–1.5.0
 
 RAV 1.3.0 turns objective posture recommendations into bounded movement and group-setting behavior. It remains a tactical task layer, not a full combined-arms command simulation.
 
@@ -40,9 +40,17 @@ The assignment lifecycle checks the latest objective decision each commander cyc
 
 On release, cancellation, or terminal route failure, RAV restores the group's original behavior, combat mode, speed mode, and formation when the group is server-local and still has living units. If the group is not local, cleanup remains deferred by the assignment lifecycle.
 
+## Terrain-aware position selection (1.5.0)
+
+The preferred geometric position for each role is passed through `rav_fnc_selectTacticalPosition`. The selector creates a deterministic candidate set containing the preferred point and two rings of eight offsets (17 maximum candidates). Candidates are rejected when over water or when the sampled terrain slope exceeds 45 percent. Remaining candidates are scored using nearby terrain objects (`BUILDING`, `HOUSE`, `BUNKER`, `TREE`, `SMALL TREE`, `BUSH`, `ROCK`, `ROCKS`, `WALL`, and `HIDE`), local slope, relative elevation, distance from the preferred point, road exposure, near-building clearance, and role-specific distance from the hostile last-known track.
+
+Selections are cached for 30 minutes with a 256-entry cap. The commander records query count, cache hits, evaluated candidates, water/slope rejections, and no-safe-candidate results. This limits repeat work for stable task positions.
+
+The selector improves terrain suitability; it does not compute line of sight, concealment from actual hostile observers, bullet trajectories, building firing positions, road network reachability, or path cost. The generated result remains a waypoint destination for Arma AI pathfinding. If a role-specific position has no acceptable land candidate, the resolver retries near the objective centre. If that also fails, the selector reports `NO_SAFE_LAND_CANDIDATE`; the outer assignment lifecycle retains its pre-existing objective-position fallback, which should be manually reviewed for water or extreme terrain objectives.
+
 ## Current limits
 
-- Defensive positions are geometric offsets, not terrain-analysed strongpoints.
+- Terrain-selected positions are not guaranteed strongpoints or pathable positions.
 - ATTACK does not use direct target assignments, suppressive fire, flanking, artillery, CAS, or air tasking.
 - The force ratio is an approximate unit-count heuristic.
 - Hostile positions remain last-known intelligence tracks; RAV does not read live enemy positions for this planning step.

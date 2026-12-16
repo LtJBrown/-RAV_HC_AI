@@ -2,7 +2,7 @@
 
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander framework informed by NR6-HAL.
 
-## Current development status — 1.4.0 coordinated objective operations
+## Current development status — 1.5.0 terrain-aware tactical positioning
 
 RAV is a modular, server-authoritative AI command framework. This is an active development build, not a complete NR6-HAL replacement and not a production-verified release.
 
@@ -19,7 +19,9 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Actionable DEFEND / REINFORCE / ATTACK / HOLD doctrine: defenders occupy separated ring positions, reinforcements concentrate at the objective, attacks move toward a confidence-weighted last-known hostile track, and hold tasks preserve their current position. Existing assignments are posture-updated and retasked with a 120-second attack-track retarget debounce.
 - Group-level tactical settings (behavior, combat mode, speed, and formation) are applied per posture and restored when an assignment is released or cancelled.
 - Coordinated objective elements: strongest group is assigned ASSAULT, second group SUPPORT, remaining groups RESERVE; defensive groups are divided into SECURITY/DEFENDER elements; reinforcement groups are divided into ANCHOR/RESERVE elements.
-- Role-specific destinations: assault groups use the hostile last-known track, support groups receive a lateral support position, reserves receive staggered lateral staging positions between the objective and attack track, and reinforcement reserves occupy an inner staging ring.
+- Role-specific destinations: assault groups stage short of the hostile last-known track, support groups receive lateral support positions, reserves receive staggered staging positions, and reinforcement reserves occupy an inner staging ring.
+- Terrain-aware task-position selection scores a bounded set of nearby land candidates for water exclusion, terrain slope, nearby buildings/trees/bushes/rocks/walls, relative elevation, road exposure, near-building clearance, and role-specific spacing from the last-known hostile track.
+- Cached terrain-position results with a bounded mission cache, per-commander-cycle query metrics, and diagnostic reporting for candidate evaluation/rejection counts.
 - Persistent objective-operation picture with UNASSIGNED, DEPLOYING, CONSOLIDATING, ON_STATION, ATTACKING, CONTESTED, and WAIT_LOCALITY phases, including role counts and threat/force-balance trends.
 - Automatic reinforcement requests based on objective threat and local friendly-force ratio; dispatch uses mission-registered reserves only.
 - Existing ground transport registration and passenger movement state machine.
@@ -31,8 +33,9 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Headless-client locality handoff is not implemented. Groups that leave server locality enter `WAIT_LOCALITY`; RAV will not remote-command them.
 - Player-containing groups are excluded from autonomous tasking. A player joining an assigned group causes RAV to release that assignment when safe cleanup is possible.
 - Reconnaissance uses Arma AI target knowledge and last-known positions; it is not a magical sensor.
-- Tactical doctrine is still bounded: defensive and support positions are geometric offsets rather than terrain-aware strongpoints; SUPPORT is a separate task position, not a fire-support or suppressive-fire command. ATTACK uses last-known contact positions and does not coordinate artillery, CAS, or air assets. No full combined-arms commander or HC handoff is implemented.
+- Tactical doctrine is still bounded: terrain-aware positions are local candidate selections, not proven strongpoints or line-of-sight solutions. The selector does not evaluate ballistic arcs, building firing positions, visibility, concealment from a specific enemy, or actual route/path viability. When no role-specific land candidate is found, it retries near the objective centre; mission authors should review objectives placed on water or extreme terrain. SUPPORT is a separate task position, not a fire-support or suppressive-fire command. ATTACK uses last-known contact positions and does not coordinate artillery, CAS, or air assets. No full combined-arms commander or HC handoff is implemented.
 - Objective-operation phases describe RAV tasking/progress only. They do not infer capture, ownership, or mission completion; mission logic remains responsible for those states.
+- Terrain sampling is bounded to 17 candidates per uncached request and cached for 30 minutes; first-time selection can still add server work when many groups receive new or changed tasks.
 - Reinforcements require mission-registered reserve groups; the system does not spawn new units.
 - Transport uses existing registered ground vehicles and crews. It does not spawn vehicles, teleport passengers, perform air transport, or guarantee route/path success.
 - Supply deliveries currently track inventory movement between supply points; they do not create physical cargo objects. Explicit service calls are narrow adapters and are not automatic field resupply.
@@ -114,6 +117,12 @@ if (count _mainAO > 0) then {
 
 Operation phases describe RAV's tasking state; they do not replace mission ownership/capture logic.
 
+## Terrain-aware tactical positioning
+
+Terrain selection is performed by `rav_fnc_selectTacticalPosition` and is automatically used by the coordinated objective-position resolver. The selector considers nearby land candidates, local slope, terrain cover objects, relative elevation, and road exposure. It deliberately returns an approximate waypoint destination and does not promise a viable route, line of sight, concealment, or firing position.
+
+Terrain-positioning metrics are included in the server core state under `terrainPositioning` and in the read-only diagnostics result under `counts.terrainPositioningStats`. Run `[] execVM "tests\terrain_positioning_smoke.sqf";` in a disposable mission to validate the selector on the current map.
+
 ## Explicit supply-point services
 
 Mission scripts may apply stocked services to server-local targets within 30 m of a registered supply point:
@@ -138,4 +147,4 @@ The result is returned as a HashMap and stored in `missionNamespace` as `rav_las
 
 ## Validation status
 
-This package includes static source/configuration checks and ZIP integrity checks. No Addon Builder PBO build, Arma startup test, dedicated-server test, or mission regression test has been completed. Do not treat this package as a verified playable release.
+This package includes static source/configuration checks and ZIP integrity checks. No Addon Builder PBO build, Arma startup test, dedicated-server test, or mission regression test has been completed for this development build. Do not treat this package as a verified playable release.

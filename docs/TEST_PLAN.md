@@ -141,3 +141,19 @@ Capture the group waypoint list, `rav_commander_assignments`, diagnostics HashMa
 8. Run diagnostics with valid and deliberately corrupted operation records; confirm invalid roles, unknown phases, missing objectives, and negative counts are reported.
 9. Confirm mission-created non-RAV waypoints are retained when role retasking adds or replaces the RAV-owned waypoint.
 10. Repeat with locality loss/return and a player joining an assigned group; confirm the coordinator does not remote-command non-local groups and assignment cleanup still works.
+
+
+## Milestone 1.5.0 terrain-aware tactical positioning regression
+
+1. Run `[] execVM "tests\terrain_positioning_smoke.sqf";` on a known land position and confirm every role returns a non-water position within its configured search radius.
+2. Repeat on a steep hillside; confirm candidates above 45 percent sampled slope are rejected and a lower-slope candidate is preferred when available.
+3. Repeat in a forest and built-up area; record cover counts and confirm defensive/security roles prefer covered candidates when the score difference is meaningful. Confirm candidates are penalized when extremely close to building origins so groups are not intentionally placed at structure centres.
+4. Repeat on a flat open map; confirm the selector returns a position and does not require cover objects to exist.
+5. Test within 100 m of a coastline and on an objective position surrounded by water; verify water candidates are rejected and no-safe-candidate state is counted when no land result exists.
+6. Call the selector twice with identical position/posture/role/threat inputs; confirm the second request is a cache hit and returns the same result.
+7. Change the hostile last-known position by more than 10 m; confirm the cache key changes and assault/support/reserve spacing is recalculated.
+8. Generate more than 256 unique position requests; confirm the cache remains at or below 256 entries.
+9. Run diagnostics and confirm terrain-positioning counters are non-negative and the cache count is reported.
+10. Profile server FPS and commander-cycle duration with 10, 25, and 50 assigned groups on a dedicated server; compare cold-cache and warm-cache cycles.
+
+The smoke test validates selector contracts and basic map constraints only. Candidate quality, cover usefulness, AI pathing, and performance still require live Arma testing on multiple terrains.

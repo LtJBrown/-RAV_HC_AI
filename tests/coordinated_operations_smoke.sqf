@@ -1,5 +1,5 @@
 /*
-    RAV_HC_AI 1.4.0 coordinated objective operations smoke test.
+    RAV_HC_AI 1.5.0 coordinated objective operations smoke test.
 
     Execute on a dedicated server in a disposable mission:
         [] execVM "tests\coordinated_operations_smoke.sqf";
@@ -50,18 +50,21 @@ private _attackDecision = createHashMapFromArray [
 private _assault = [_objective, "ATTACK", 0, _attackDecision, "ASSAULT", 0] call rav_fnc_getObjectiveTaskPosition;
 private _support = [_objective, "ATTACK", 1, _attackDecision, "SUPPORT", 1] call rav_fnc_getObjectiveTaskPosition;
 private _reserve = [_objective, "ATTACK", 2, _attackDecision, "RESERVE", 2] call rav_fnc_getObjectiveTaskPosition;
-[(_assault distance2D _target) < 1, "ASSAULT destination uses the selected last-known hostile track"] call _assert;
-[(_reserve distance2D _centre) < (_centre distance2D _target), "RESERVE staging position remains between objective and hostile track"] call _assert;
-if !(surfaceIsWater _support) then {
-    [(_support distance2D _target) >= 150 && {(_support distance2D _target) <= 210}, "SUPPORT destination is laterally offset from the assault track"] call _assert;
+[count _assault >= 2 && {(_assault distance2D _target) <= 160}, "ASSAULT destination uses a terrain-selected standoff near the last-known hostile track"] call _assert;
+[!(surfaceIsWater _assault), "ASSAULT terrain-selected destination is not water"] call _assert;
+[count _reserve >= 2 && {(_reserve distance2D _centre) < (_centre distance2D _target)}, "RESERVE staging position remains between objective and hostile track"] call _assert;
+if (count _support >= 2) then {
+    [!(surfaceIsWater _support), "SUPPORT terrain-selected destination is not water"] call _assert;
+    [(_support distance2D _target) >= 80 && {(_support distance2D _target) <= 280}, "SUPPORT retains lateral spacing from the assault track after terrain adjustment"] call _assert;
 } else {
-    diag_log "[RAV TEST][WARN] SUPPORT offset geometry skipped because its generated position is over water.";
+    diag_log "[RAV TEST][WARN] SUPPORT geometry skipped because no safe land candidate was found.";
 };
 
 private _reinforceAnchor = [_objective, "REINFORCE", 0, createHashMap, "ANCHOR", 0] call rav_fnc_getObjectiveTaskPosition;
 private _reinforceReserve = [_objective, "REINFORCE", 1, createHashMap, "RESERVE", 1] call rav_fnc_getObjectiveTaskPosition;
-[(_reinforceAnchor distance2D _centre) < 1, "REINFORCE ANCHOR remains at objective centre"] call _assert;
-[(_reinforceReserve distance2D _centre) >= 80 && {(_reinforceReserve distance2D _centre) <= 180}, "REINFORCE RESERVE receives an inner staging-ring position"] call _assert;
+[count _reinforceAnchor >= 2 && {(_reinforceAnchor distance2D _centre) <= 67}, "REINFORCE ANCHOR selects safe terrain close to objective centre"] call _assert;
+[!(surfaceIsWater _reinforceAnchor), "REINFORCE ANCHOR destination is not water"] call _assert;
+[count _reinforceReserve >= 2 && {(_reinforceReserve distance2D _centre) >= 40} && {(_reinforceReserve distance2D _centre) <= 190}, "REINFORCE RESERVE receives a terrain-adjusted inner staging-ring position"] call _assert;
 
 private _hadAssignments = !(isNil {missionNamespace getVariable "rav_commander_assignments"});
 private _oldAssignments = missionNamespace getVariable ["rav_commander_assignments", createHashMap];

@@ -54,3 +54,11 @@ The commander never sends remote commands to a headless client. A group that bec
 - ATTACK operations assign ASSAULT, SUPPORT, and RESERVE roles; DEFEND operations assign SECURITY and DEFENDER roles; REINFORCE operations assign ANCHOR and RESERVE roles.
 - Role-specific destinations are generated separately from the objective posture decision. Waypoint changes are server-local, tagged, and bounded by retask debounce rules.
 - `rav_objective_operations` stores an operational phase and counts for each active objective. Phases describe tasking progress only; they do not change ownership or capture state.
+
+
+## Terrain-aware task positioning (1.5.0)
+- The coordinated role resolver produces a preferred destination from objective geometry and the side's last-known intelligence picture.
+- `rav_fnc_selectTacticalPosition` evaluates at most 17 nearby land candidates, rejecting water and sampled slopes above 45 percent.
+- Candidate scoring uses nearby terrain cover objects, relative elevation, road exposure, near-building clearance, preferred-position distance, and role-specific spacing from the last-known hostile track.
+- Results are cached for 30 minutes with a 256-entry cap. Per-cycle evaluation and cache metrics are available in commander state and read-only diagnostics.
+- This is a bounded position heuristic, not LOS analysis, ballistics, or road/path routing.
