@@ -31,3 +31,13 @@ Milestone 0.5 adds contact classification and multi-source fusion. The intellige
 ## Validation status
 
 This source package has not been built with Addon Builder or tested in Arma 3. Passing the checklist above is required before treating it as usable on a live server.
+
+
+## Reinforcement management tests
+- Register two same-side AI reserve groups with different roles.
+- Submit a role-specific request and verify only compatible reserves deploy.
+- Request more groups than are available and verify PARTIAL status.
+- Verify dead, wrong-side, non-local, and player-containing groups are never dispatched.
+- Verify registered reserve groups do not receive ordinary objective allocator waypoints.
+- Release a deployed reserve and verify it returns to AVAILABLE.
+- Expire a request and verify it is not dispatched.

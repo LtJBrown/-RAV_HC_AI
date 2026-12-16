@@ -30,7 +30,8 @@ private _plan = [];
         !isNull _group &&
         { local _group } &&
         { { alive _x } count units _group > 0 } &&
-        { { isPlayer _x } count units _group isEqualTo 0 }
+        { { isPlayer _x } count units _group isEqualTo 0 } &&
+        { !(_group getVariable ["rav_is_reserve", false]) }
     ) then {
         private _side = _record get "side";
         private _groupPos = getPosATL (leader _group);

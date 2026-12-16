@@ -6,7 +6,20 @@ class CfgPatches {
         units[] = {};
         weapons[] = {};
         requiredVersion = 2.14;
-        requiredAddons[] = {"rav_core"};
+        requiredAddons[] = {"rav_core", "rav_commander"};
         author = "RAV HC AI Development";
+    };
+};
+
+class CfgFunctions {
+    class rav {
+        class reinforcements {
+            file = "\z\rav\addons\reinforcements\functions";
+            class registerReserve {};
+            class unregisterReserve {};
+            class requestReinforcements {};
+            class processReinforcements {};
+            class releaseReserve {};
+        };
     };
 };

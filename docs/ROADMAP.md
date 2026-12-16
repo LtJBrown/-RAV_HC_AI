@@ -30,6 +30,14 @@
 - [ ] Locality-aware dispatch.
 - [ ] Task verification and recovery.
 
+## Milestone 0.6 — Reinforcement management (source implemented; runtime validation pending)
+- [x] Explicit reserve registration and roles.
+- [x] Queued, expiring reinforcement requests.
+- [x] Side-, role-, locality-, and player-safe reserve selection.
+- [x] Dispatch and explicit release lifecycle.
+- [ ] Automatic reinforcement need calculation from objective threat.
+- [ ] Headless-client reserve handoff and deployment verification.
+
 ## Milestone 3 — Transport and logistics
 - [ ] Unified ground/air transport state machine.
 - [ ] Boarding/disembarking verification.

@@ -1,7 +1,7 @@
 # RAV_HC_AI
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander modernization project informed by NR6-HAL.
 
-## Current status — 0.5.0 intelligence fusion development build
+## Current status — 0.6.0 reinforcement management development build
 
 Included systems:
 - Server-side core initialization and a bounded strategic scheduler.
@@ -47,6 +47,11 @@ The core currently starts its commander loop on the server. Mission authors reta
 
 ## Validation status
 The source tree and addon registration have been reviewed for expected file placement. No PBO build, Arma startup test, dedicated-server test, or mission regression test has been completed. Do not treat this package as a production-ready release.
+
+- Registered reserve pools with role tags and priority.
+- Queued, expiring reinforcement requests.
+- Side- and role-compatible reserve selection and dispatch.
+- Explicit reserve release and lifecycle tracking.
 
 ## Next development priorities
 1. Validate AI target-knowledge reporting in dedicated-server missions.
