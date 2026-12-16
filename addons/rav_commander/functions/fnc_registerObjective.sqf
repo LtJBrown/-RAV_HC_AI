@@ -19,6 +19,7 @@
       4: NUMBER - maximum groups assigned (default 2)
       5: NUMBER - maximum assignment distance in metres (default 10000)
       6: NUMBER - arrival/completion radius in metres (default 100)
+      7: NUMBER - defensive ring radius in metres (default 150)
 
     Server only. Registration does not immediately issue orders.
 */
@@ -31,14 +32,15 @@ params [
     ["_priority", 50, [0]],
     ["_maxGroups", 2, [0]],
     ["_maxDistance", 10000, [0]],
-    ["_completionRadius", 100, [0]]
+    ["_completionRadius", 100, [0]],
+    ["_defenseRadius", 150, [0]]
 ];
 
 if (_id isEqualTo "") exitWith { false };
 if !(_side in [west, east, resistance, civilian]) exitWith { false };
 if (count _position < 2) exitWith { false };
 if !((_position select 0) isEqualType 0 && {(_position select 1) isEqualType 0}) exitWith { false };
-if (_maxGroups < 1 || {_maxDistance < 100} || {_completionRadius < 25} || {_completionRadius > 500}) exitWith { false };
+if (_maxGroups < 1 || {_maxDistance < 100} || {_completionRadius < 25} || {_completionRadius > 500} || {_defenseRadius < 50} || {_defenseRadius > 600}) exitWith { false };
 
 _priority = (_priority max 0) min 100;
 _maxGroups = floor _maxGroups;
@@ -54,6 +56,7 @@ private _objective = createHashMapFromArray [
     ["maxGroups", _maxGroups],
     ["maxDistance", _maxDistance],
     ["completionRadius", _completionRadius],
+    ["defenseRadius", _defenseRadius],
     ["status", "active"],
     ["updatedAt", diag_tickTime]
 ];

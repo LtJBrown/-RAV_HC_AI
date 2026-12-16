@@ -19,6 +19,8 @@ _record set ["releaseReason", "Released by mission script"];
 _record set ["updatedAt", diag_tickTime];
 if (local _group) then {
     [_group, _record getOrDefault ["waypointIndex", -1], _record getOrDefault ["targetPosition", []]] call rav_fnc_clearObjectiveWaypoint;
+    [_group, "", true] call rav_fnc_applyTacticalPosture;
+    _group setVariable ["rav_commander_posture", nil];
     if ((_group getVariable ["rav_commander_group_key", ""]) isEqualTo _groupKey) then {
         _group setVariable ["rav_commander_objective", ""];
         _group setVariable ["rav_commander_waypoint", -1];

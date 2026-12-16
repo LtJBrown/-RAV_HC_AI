@@ -13,7 +13,9 @@ params [["_objectives", [], [[]]]];
 
 private _now = diag_tickTime;
 private _assignments = missionNamespace getVariable ["rav_commander_assignments", createHashMap];
+private _decisions = missionNamespace getVariable ["rav_tactical_decisions", createHashMap];
 private _activeObjectives = createHashMap;
+private _defenseSlotCounters = createHashMap;
 private _stats = createHashMapFromArray [
     ["active", 0],
     ["arrived", 0],
@@ -39,6 +41,15 @@ private _stats = createHashMapFromArray [
     private _key = _x;
     private _record = _assignments get _key;
     private _status = _record getOrDefault ["status", "UNKNOWN"];
+    private _slotObjectiveId = _record getOrDefault ["objectiveId", ""];
+    if (_status in ["ACTIVE", "ARRIVED", "WAIT_LOCALITY", "RELEASE_PENDING", "CANCEL_PENDING"]) then {
+        private _slot = _record getOrDefault ["defenseSlot", -1];
+        if !(_slot isEqualType 0 && {_slot >= 0}) then {
+            _slot = _defenseSlotCounters getOrDefault [_slotObjectiveId, 0];
+            _record set ["defenseSlot", _slot];
+        };
+        _defenseSlotCounters set [_slotObjectiveId, (_defenseSlotCounters getOrDefault [_slotObjectiveId, 0]) max (_slot + 1)];
+    };
     private _group = _record getOrDefault ["group", grpNull];
 
     if (_status in ["FAILED", "CANCELLED", "RELEASED"]) then {
@@ -66,9 +77,11 @@ private _stats = createHashMapFromArray [
             if (_status in ["RELEASE_PENDING", "CANCEL_PENDING"] || {_hasPlayers} || {!_hasLivingUnits}) then {
                 if (local _group) then {
                     [_group, _waypointIndex, _oldTarget] call rav_fnc_clearObjectiveWaypoint;
+                    [_group, "", true] call rav_fnc_applyTacticalPosture;
                     if ((_group getVariable ["rav_commander_group_key", ""]) isEqualTo _groupKey) then {
                         _group setVariable ["rav_commander_objective", ""];
                         _group setVariable ["rav_commander_waypoint", -1];
+                        _group setVariable ["rav_commander_posture", nil];
                     };
                     if (_hasPlayers) then {
                         _record set ["status", "RELEASED"];
@@ -110,8 +123,10 @@ private _stats = createHashMapFromArray [
                 if (count _objective isEqualTo 0 || {(_objective get "side") isNotEqualTo (_record getOrDefault ["side", sideUnknown])}) then {
                     if (local _group) then {
                         [_group, _waypointIndex, _oldTarget] call rav_fnc_clearObjectiveWaypoint;
+                        [_group, "", true] call rav_fnc_applyTacticalPosture;
                         _group setVariable ["rav_commander_objective", ""];
                         _group setVariable ["rav_commander_waypoint", -1];
+                        _group setVariable ["rav_commander_posture", nil];
                         _record set ["status", "CANCELLED"];
                         _record set ["cancelReason", "Objective was removed, disabled, or changed side"];
                         _record set ["terminalAt", _now];
@@ -130,38 +145,70 @@ private _stats = createHashMapFromArray [
                             _record set ["localityRestoredAt", _now];
                         };
 
-                        private _targetPosition = _objective get "position";
+                        private _objectivePosition = _objective get "position";
                         private _completionRadius = _objective getOrDefault ["completionRadius", 100];
-                        private _targetMoved = count _oldTarget >= 2 && {(_oldTarget distance2D _targetPosition) > 150};
+                        private _decision = _decisions getOrDefault [_objectiveId, createHashMap];
+                        private _currentPosture = _record getOrDefault ["posture", "HOLD"];
+                        private _desiredPosture = _decision getOrDefault ["posture", _currentPosture];
+                        if (_desiredPosture in ["DEFEND", "REINFORCE", "ATTACK", "HOLD"] && {_desiredPosture isNotEqualTo _currentPosture}) then {
+                            if ([_group, _desiredPosture] call rav_fnc_applyTacticalPosture) then {
+                                _record set ["posture", _desiredPosture];
+                                _record set ["postureChangedAt", _now];
+                                _group setVariable ["rav_commander_posture", _desiredPosture];
+                            };
+                        };
+
+                        private _posture = _record getOrDefault ["posture", "HOLD"];
+                        private _desiredTaskPosition = if (_posture isEqualTo "HOLD" && {count _oldTarget >= 2}) then {
+                            +_oldTarget
+                        } else {
+                            [_objective, _posture, _record getOrDefault ["defenseSlot", 0], _decision] call rav_fnc_getObjectiveTaskPosition
+                        };
+                        if (count _desiredTaskPosition < 2) then {_desiredTaskPosition = +_objectivePosition};
+                        private _storedObjectivePosition = _record getOrDefault ["objectivePosition", _objectivePosition];
+                        private _objectiveMoved = _posture in ["DEFEND", "REINFORCE"] && {count _storedObjectivePosition >= 2} && {(_storedObjectivePosition distance2D _objectivePosition) > 150};
+                        private _postureChanged = _desiredPosture isNotEqualTo _currentPosture;
+                        private _retargetReady = _postureChanged || {_now - (_record getOrDefault ["lastTacticalReplanAt", 0]) >= 120};
+                        private _taskMoved = count _oldTarget >= 2 && {(_oldTarget distance2D _desiredTaskPosition) > 50} && {_retargetReady};
+                        private _targetMoved = _objectiveMoved || _taskMoved || _postureChanged;
 
                         if (_targetMoved) then {
                             private _newIndex = [
                                 _group,
-                                _targetPosition,
+                                _desiredTaskPosition,
                                 _waypointIndex,
                                 _oldTarget,
-                                _completionRadius
+                                _completionRadius,
+                                _posture
                             ] call rav_fnc_issueObjectiveWaypoint;
 
                             if (_newIndex >= 0) then {
-                                _record set ["targetPosition", +_targetPosition];
+                                _record set ["targetPosition", +_desiredTaskPosition];
+                                _record set ["objectivePosition", +_objectivePosition];
+                                _record set ["attackTargetId", _decision getOrDefault ["attackTargetId", ""]];
+                                _record set ["lastTacticalReplanAt", _now];
                                 _record set ["waypointIndex", _newIndex];
-                                _record set ["lastDistance", (getPosATL (leader _group)) distance2D _targetPosition];
+                                _group setVariable ["rav_commander_waypoint", _newIndex];
+                                _record set ["lastDistance", (getPosATL (leader _group)) distance2D _desiredTaskPosition];
                                 _record set ["lastProgressAt", _now];
                                 _record set ["lastPosition", getPosATL (leader _group)];
                                 _record set ["status", "ACTIVE"];
                                 _record set ["attempts", 1];
                             } else {
                                 [_group, _waypointIndex, _oldTarget] call rav_fnc_clearObjectiveWaypoint;
+                                [_group, "", true] call rav_fnc_applyTacticalPosture;
                                 _group setVariable ["rav_commander_objective", ""];
                                 _group setVariable ["rav_commander_waypoint", -1];
+                                _group setVariable ["rav_commander_posture", nil];
                                 _record set ["status", "FAILED"];
-                                _record set ["failureReason", "Unable to update waypoint after objective moved"];
+                                _record set ["failureReason", "Unable to update waypoint after objective or tactical target moved"];
                                 _record set ["terminalAt", _now];
                                 _record set ["retryAfter", _now + 300];
                                 _stats set ["failed", (_stats get "failed") + 1];
                             };
                         } else {
+                            _record set ["objectivePosition", +_objectivePosition];
+                            private _targetPosition = if (count _oldTarget >= 2) then {+_oldTarget} else {+_desiredTaskPosition};
                             private _distance = (getPosATL (leader _group)) distance2D _targetPosition;
                             private _currentStatus = _record getOrDefault ["status", "ACTIVE"];
                             private _inCombat = (behaviour (leader _group)) isEqualTo "COMBAT";
@@ -184,7 +231,8 @@ private _stats = createHashMapFromArray [
                                         _targetPosition,
                                         -1,
                                         [],
-                                        _completionRadius
+                                        _completionRadius,
+                                        _posture
                                     ] call rav_fnc_issueObjectiveWaypoint;
                                     if (_restoredIndex >= 0) then {
                                         _record set ["waypointIndex", _restoredIndex];
@@ -199,8 +247,10 @@ private _stats = createHashMapFromArray [
                                         _record set ["failureReason", "RAV objective waypoint was missing and could not be restored"];
                                         _record set ["terminalAt", _now];
                                         _record set ["retryAfter", _now + 300];
+                                        [_group, "", true] call rav_fnc_applyTacticalPosture;
                                         _group setVariable ["rav_commander_objective", ""];
                                         _group setVariable ["rav_commander_waypoint", -1];
+                                        _group setVariable ["rav_commander_posture", nil];
                                         _stats set ["failed", (_stats get "failed") + 1];
                                     };
                                 };
@@ -222,7 +272,8 @@ private _stats = createHashMapFromArray [
                                         _targetPosition,
                                         -1,
                                         [],
-                                        _completionRadius
+                                        _completionRadius,
+                                        _posture
                                     ] call rav_fnc_issueObjectiveWaypoint;
                                     if (_returnIndex >= 0) then {
                                         _record set ["status", "ACTIVE"];
@@ -232,8 +283,10 @@ private _stats = createHashMapFromArray [
                                         _record set ["attempts", 1];
                                         _group setVariable ["rav_commander_waypoint", _returnIndex];
                                     } else {
+                                        [_group, "", true] call rav_fnc_applyTacticalPosture;
                                         _group setVariable ["rav_commander_objective", ""];
                                         _group setVariable ["rav_commander_waypoint", -1];
+                                        _group setVariable ["rav_commander_posture", nil];
                                         _record set ["status", "FAILED"];
                                         _record set ["failureReason", "Unable to reassign group after it left an objective"];
                                         _record set ["terminalAt", _now];
@@ -266,11 +319,13 @@ private _stats = createHashMapFromArray [
                                                     _targetPosition,
                                                     _waypointIndex,
                                                     _oldTarget,
-                                                    _completionRadius
+                                                    _completionRadius,
+                                                    _posture
                                                 ] call rav_fnc_issueObjectiveWaypoint;
 
                                                 if (_newIndex >= 0) then {
                                                     _record set ["waypointIndex", _newIndex];
+                                                    _group setVariable ["rav_commander_waypoint", _newIndex];
                                                     _record set ["attempts", _attempts + 1];
                                                     _record set ["lastProgressAt", _now];
                                                     _record set ["lastDistance", _distance];
@@ -278,8 +333,10 @@ private _stats = createHashMapFromArray [
                                                     _stats set ["retried", (_stats get "retried") + 1];
                                                 } else {
                                                     [_group, _waypointIndex, _oldTarget] call rav_fnc_clearObjectiveWaypoint;
+                                                    [_group, "", true] call rav_fnc_applyTacticalPosture;
                                                     _group setVariable ["rav_commander_objective", ""];
                                                     _group setVariable ["rav_commander_waypoint", -1];
+                                                    _group setVariable ["rav_commander_posture", nil];
                                                     _record set ["status", "FAILED"];
                                                     _record set ["failureReason", "Unable to reissue stalled objective waypoint"];
                                                     _record set ["terminalAt", _now];
@@ -288,8 +345,10 @@ private _stats = createHashMapFromArray [
                                                 };
                                             } else {
                                                 [_group, _waypointIndex, _oldTarget] call rav_fnc_clearObjectiveWaypoint;
+                                                [_group, "", true] call rav_fnc_applyTacticalPosture;
                                                 _group setVariable ["rav_commander_objective", ""];
                                                 _group setVariable ["rav_commander_waypoint", -1];
+                                                _group setVariable ["rav_commander_posture", nil];
                                                 _record set ["status", "FAILED"];
                                                 _record set ["failureReason", "Group made no route progress after two waypoint retries"];
                                                 _record set ["terminalAt", _now];

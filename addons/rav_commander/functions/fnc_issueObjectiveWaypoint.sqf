@@ -12,7 +12,8 @@ params [
     ["_targetPosition", []],
     ["_oldWaypointIndex", -1],
     ["_oldTargetPosition", []],
-    ["_completionRadius", 100]
+    ["_completionRadius", 100],
+    ["_posture", "HOLD", [""]]
 ];
 
 if (
@@ -30,8 +31,14 @@ if (
 private _waypoint = _group addWaypoint [_targetPosition, 0, -1, "RAV_HC_AI_OBJECTIVE"];
 _waypoint setWaypointType "MOVE";
 _waypoint setWaypointCompletionRadius (_completionRadius max 25);
-_waypoint setWaypointBehaviour "AWARE";
-_waypoint setWaypointCombatMode "YELLOW";
-_waypoint setWaypointSpeed "NORMAL";
+private _settings = switch (_posture) do {
+    case "DEFEND": { ["AWARE", "YELLOW", "LIMITED"] };
+    case "REINFORCE": { ["AWARE", "YELLOW", "NORMAL"] };
+    case "ATTACK": { ["AWARE", "RED", "FULL"] };
+    default { ["AWARE", "YELLOW", "LIMITED"] };
+};
+_waypoint setWaypointBehaviour (_settings select 0);
+_waypoint setWaypointCombatMode (_settings select 1);
+_waypoint setWaypointSpeed (_settings select 2);
 _group setCurrentWaypoint _waypoint;
 _waypoint select 1

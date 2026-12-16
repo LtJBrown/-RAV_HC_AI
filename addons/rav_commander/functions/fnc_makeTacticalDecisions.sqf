@@ -1,50 +1,62 @@
 /*
-    Converts objective assessments into conservative commander postures.
+    Converts objective assessments into conservative, actionable postures.
 
-    Postures are recommendations consumed by the planning layer:
-      DEFEND      - meaningful hostile threat and weak local defense
-      REINFORCE   - threat exceeds local defense but not critical
-      ATTACK      - objective has no nearby threat and is under-strength
-      HOLD        - no immediate force imbalance detected
+    DEFEND: serious local force deficit; hold a dispersed defensive ring.
+    REINFORCE: threat is competitive; concentrate friendly groups at the AO.
+    ATTACK: clear friendly superiority and a sufficiently confident enemy track.
+    HOLD: no attackable contact or no immediate force imbalance; preserve position.
 
-    This function does not directly issue orders.
+    This function produces decisions only. Orders are issued by the planning
+    and assignment lifecycle functions.
 */
-if (!isServer) exitWith { createHashMap };
-
+if (!isServer) exitWith {createHashMap};
 params [
     ["_objectives", [], [[]]],
     ["_assessments", createHashMap, [createHashMap]]
 ];
 
 private _decisions = createHashMap;
-
 {
     private _objective = _x;
-    private _id = _objective get "id";
+    private _id = _objective getOrDefault ["id", ""];
     private _assessment = _assessments getOrDefault [_id, createHashMap];
-
     private _threat = _assessment getOrDefault ["threatScore", 0];
     private _defense = _assessment getOrDefault ["defenseScore", 0];
+    private _ratio = _assessment getOrDefault ["forceRatio", 99];
     private _priority = _objective getOrDefault ["priority", 50];
+    private _attackTarget = _assessment getOrDefault ["attackTargetPosition", []];
+    private _targetConfidence = _assessment getOrDefault ["attackTargetConfidence", 0];
     private _posture = "HOLD";
     private _urgency = 0;
-    private _reason = "No significant local force imbalance.";
+    private _reason = "No reliable hostile track requires a change in posture.";
 
-    if (_threat >= 1) then {
-        if (_defense < (_threat * 0.75)) then {
+    if (_threat >= 0.75) then {
+        if (_ratio < 0.75) then {
             _posture = "DEFEND";
-            _urgency = 90 min (40 + (_threat - _defense) * 3);
-            _reason = "Nearby hostile strength exceeds estimated friendly defense.";
+            _urgency = (85 + ((0.75 - _ratio) * 20)) min 100;
+            _reason = "Estimated hostile strength substantially exceeds local friendly defense.";
         } else {
-            _posture = "REINFORCE";
-            _urgency = 50 min (20 + (_threat * 0.5));
-            _reason = "Hostile contacts are present; maintain or improve local strength.";
+            if (_ratio < 1.35) then {
+                _posture = "REINFORCE";
+                _urgency = (60 + ((1.35 - _ratio) * 20)) min 84;
+                _reason = "Local force balance is close; reinforce before committing to an attack.";
+            } else {
+                if (count _attackTarget >= 2 && {_targetConfidence >= 0.3}) then {
+                    _posture = "ATTACK";
+                    _urgency = (40 + ((_ratio - 1.35) * 8) + (_targetConfidence * 15)) min 80;
+                    _reason = "Friendly force estimate has a meaningful advantage and a usable hostile track is available.";
+                } else {
+                    _posture = "HOLD";
+                    _urgency = 15;
+                    _reason = "Friendly force estimate is favorable, but no sufficiently reliable attack position is available.";
+                };
+            };
         };
     } else {
-        if (_defense < 4 && {_priority >= 50}) then {
-            _posture = "ATTACK";
-            _urgency = 25;
-            _reason = "No reported nearby threat and objective has a low friendly presence.";
+        if (_priority >= 80 && {_defense < 4}) then {
+            _posture = "HOLD";
+            _urgency = 10;
+            _reason = "High-value objective has a light garrison; maintain the current position without advancing on unconfirmed threats.";
         };
     };
 
@@ -56,7 +68,10 @@ private _decisions = createHashMap;
         ["priority", _priority],
         ["threatScore", _threat],
         ["defenseScore", _defense],
-        ["forceRatio", _assessment getOrDefault ["forceRatio", 99]],
+        ["forceRatio", _ratio],
+        ["attackTargetPosition", +_attackTarget],
+        ["attackTargetId", _assessment getOrDefault ["attackTargetId", ""]],
+        ["attackTargetConfidence", _targetConfidence],
         ["decidedAt", diag_tickTime]
     ]];
 } forEach _objectives;
