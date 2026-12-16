@@ -33,6 +33,6 @@ Use unique delivery IDs. All calls must execute on the server. Positions registe
 Inspect `missionNamespace getVariable ["rav_supply_deliveries", createHashMap]` for request records. The delivery processor runs automatically in the commander cycle.
 
 ## Recovery and safety
-A vehicle or crew locality loss after dispatch marks the delivery `FAILED`. The stock remains reserved and is not automatically refunded, because the vehicle may have been destroyed, captured, or still carrying the shipment. Mission logic must reconcile the inventory and recover or release the asset. Do not manually release a supply vehicle while its delivery is active unless the mission has handled its cargo and stock record.
+A vehicle or crew locality loss after dispatch marks the delivery `FAILED`. The stock remains reserved and is not automatically refunded, because the vehicle may have been destroyed, captured, or still carrying the shipment. Use `rav_fnc_reconcileSupplyDelivery` only after mission-side inspection. `RETURN_TO_SOURCE` refunds the original active source point; `MARK_LOST` writes off the reservation. See `LOGISTICS_RECOVERY.md`.
 
 The current loading/unloading steps are logical stock-ledger transitions, not physical cargo simulation. This module does not spawn, teleport, or automatically service units/vehicles.

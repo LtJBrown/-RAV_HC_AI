@@ -32,8 +32,23 @@ private _changes = 0;
     private _crew = _asset getOrDefault ["crewGroup", grpNull];
 
     if (_now >= (_d getOrDefault ["expiresAt", 0]) && {_status in ["QUEUED", "WAITING_STOCK", "WAITING_ASSET", "TO_SOURCE"]}) then {
-        _d set ["status", "EXPIRED"];
-        if (count _asset > 0 && {!isNull _vehicle}) then {
+        private _canRefund = true;
+        if (_d getOrDefault ["stockReserved", false]) then {
+            if (count _source isEqualTo 0 || {(_source getOrDefault ["status", ""]) isNotEqualTo "ACTIVE"}) then {
+                _canRefund = false;
+            } else {
+                private _stock = _source get "stock";
+                private _category = _d get "category";
+                _stock set [_category, (_stock getOrDefault [_category, 0]) + (_d get "amount")];
+                _source set ["stock", _stock];
+                _source set ["lastStockUpdateAt", _now];
+                _points set [_sourceId, _source];
+                _d set ["stockReserved", false];
+            };
+        };
+        _d set ["status", if (_canRefund) then {"EXPIRED"} else {"FAILED"}];
+        _d set ["failureReason", if (_canRefund) then {"Delivery expired before loading; reserved stock was returned"} else {"Delivery expired but source point is unavailable; reconcile reserved stock manually"}];
+        if (count _asset > 0 && {!isNull _vehicle} && {(_asset getOrDefault ["requestId", ""]) isEqualTo _deliveryId}) then {
             _asset set ["status", "AVAILABLE"];
             _asset set ["requestId", ""];
             _asset set ["waypointIndex", -1];
@@ -43,14 +58,6 @@ private _changes = 0;
                 private _wpIndex = _d getOrDefault ["waypointIndex", -1];
                 if (_wpIndex >= 0) then {deleteWaypoint [_crew, _wpIndex]};
             };
-        };
-        _d set ["failureReason", "Delivery expired before loading; reserved stock was returned"];
-        if (_status isEqualTo "TO_SOURCE") then {
-            private _stock = _source getOrDefault ["stock", createHashMap];
-            private _category = _d get "category";
-            _stock set [_category, (_stock getOrDefault [_category, 0]) + (_d get "amount")];
-            _source set ["stock", _stock];
-            _points set [_sourceId, _source];
         };
         _changes = _changes + 1;
     } else {

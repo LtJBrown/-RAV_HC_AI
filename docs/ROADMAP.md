@@ -79,3 +79,13 @@
 - [ ] Deterministic SQFC build pipeline.
 - [ ] Dedicated server test matrix.
 - [ ] Migration guide and release packaging.
+
+
+## Milestone 1.0 — Logistics operations hardening (source implemented; runtime validation pending)
+- [x] Explicit failed-delivery stock reconciliation: return to source or mark lost.
+- [x] Prevent automatic expiry refunds when the source point no longer exists or is inactive.
+- [x] Prevent expiry cleanup from releasing a transport asset owned by a different task.
+- [x] Preserve transport asset loss state during manual reconciliation.
+- [ ] Validate failure/recovery paths and inventory accounting in Arma.
+- [ ] Validate all addon load-order combinations with Addon Builder.
+- [ ] Add physical cargo objects and vehicle service adapters in a later milestone.

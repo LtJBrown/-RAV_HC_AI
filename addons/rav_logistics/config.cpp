@@ -22,6 +22,7 @@ class CfgFunctions {
             class processSupplyRequests {};
             class requestSupplyDelivery {};
             class processSupplyDeliveries {};
+            class reconcileSupplyDelivery {};
         };
     };
 };

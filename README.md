@@ -56,6 +56,10 @@ The source tree and addon registration have been reviewed for expected file plac
 - Side- and role-compatible reserve selection and dispatch.
 - Explicit reserve release and lifecycle tracking.
 - Registered existing transport vehicles with side, role, capacity, and priority.
+- Ground transport requests with pickup, boarding, transit, and disembarkation phases.
+- Supply point stock ledgers and prioritized supply requests.
+- Physical supply convoy tasking between registered supply points.
+- Failed-delivery inventory reconciliation with explicit refund or write-off decisions.
 - Queued AI group transport requests with pickup and destination positions.
 - Server-side transport phases for pickup, boarding, transit, and disembarkation.
 - Manual transport asset release with an onboard-passenger safety check.
@@ -65,6 +69,10 @@ The source tree and addon registration have been reviewed for expected file plac
 Supply delivery currently moves inventory records between points; it does not create physical cargo objects or automatically repair/rearm/refuel units or vehicles. A vehicle/crew locality loss after stock reservation requires mission-side recovery and inventory reconciliation.
 
 Transport is ground-vehicle focused and uses existing registered assets. It does not spawn vehicles, teleport passengers, perform threat-aware route planning, or automatically recover stranded groups. Passenger groups and transport assets must be server-local AI. Air transport, headless-client handoff, supply delivery, and in-game validation remain future work.
+
+## Logistics recovery
+
+Failed deliveries that still hold reserved stock require an explicit server-side decision. Use `rav_fnc_reconcileSupplyDelivery` with `RETURN_TO_SOURCE` to refund the original active source point, or `MARK_LOST` to write off the reserved stock. Review `docs/LOGISTICS_RECOVERY.md` before using this in a live mission.
 
 ## Next development priorities
 1. Validate supply convoy movement and inventory transfer in dedicated-server missions.

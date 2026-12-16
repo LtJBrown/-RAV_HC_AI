@@ -60,3 +60,15 @@ Capture server FPS, HC FPS, scheduler cycle duration, time spent in terrain samp
 6. Confirm objective threat scoring weights armor and aircraft above infantry while reducing uncertain-position contributions.
 7. Confirm player-containing groups and headless-client-local groups are not used as sensor sources.
 8. Confirm contacts expire when no fresh AI observation arrives.
+
+## Milestone 1.0 logistics recovery tests
+
+1. Dispatch a delivery and force the vehicle/crew locality failure; confirm status becomes `FAILED` and source stock remains deducted.
+2. Reconcile with `RETURN_TO_SOURCE`; confirm the exact reserved quantity is added once, status becomes `RECOVERED`, and the reservation flag clears.
+3. Attempt a second reconciliation of the same record; confirm it is rejected and stock does not change.
+4. Reconcile another failed delivery with `MARK_LOST`; confirm no inventory is refunded and status becomes `STOCK_LOST`.
+5. Remove or deactivate the source point before `RETURN_TO_SOURCE`; confirm reconciliation is rejected and the reservation remains intact.
+6. Expire a `TO_SOURCE` delivery while the source point is active; confirm the reserved stock is returned and the record becomes `EXPIRED`.
+7. Expire a `TO_SOURCE` delivery after the source point is removed; confirm it becomes `FAILED` with the reservation retained for manual reconciliation.
+8. Confirm recovery only releases the transport asset if its recorded `requestId` still matches the delivery ID.
+9. Confirm a destroyed/non-local transport asset is marked `LOST`, never `AVAILABLE`.
