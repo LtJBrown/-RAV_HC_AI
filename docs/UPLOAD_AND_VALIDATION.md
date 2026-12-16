@@ -1,0 +1,29 @@
+# Upload and validation
+
+## Uploading to GitHub
+
+1. Download and extract the complete project ZIP.
+2. Open the extracted `RAV_HC_AI` folder.
+3. Upload the **contents** of that folder to the root of the GitHub repository, not into another `RAV_HC_AI` subfolder.
+4. Preserve all directory names and subdirectories, especially `addons` and each addon's `$PBOPREFIX$` file.
+5. Replace older files when GitHub asks.
+
+The repository root should contain `addons/`, `docs/`, `tests/`, `README.md`, `mod.cpp`, and `LICENSE`.
+
+## Packaging
+
+Use Arma 3 Tools Addon Builder. Follow `ADDON_BUILDER_GUIDE.md`. Build each addon folder separately into a PBO and retain the corresponding `$PBOPREFIX$` value. Do not pack the entire `addons` directory as one PBO.
+
+## Validation checklist
+
+- Confirm each expected PBO exists in the mod's `addons` directory.
+- Confirm each PBO contains its `config.cpp` and expected SQF files.
+- Confirm the PBO internal paths match the addon's `$PBOPREFIX$`.
+- Load CBA_A3 before RAV_HC_AI.
+- Start a local dedicated-server test mission and inspect the RPT for config or script errors.
+- Register a test objective and verify that only eligible server-local AI-only groups receive RAV movement orders.
+- Test contact reporting, expiry, threat assessment, player-group exclusion, group locality changes, and waypoint ownership.
+
+## Validation status
+
+This source package has not been built with Addon Builder or tested in Arma 3. Passing the checklist above is required before treating it as usable on a live server.
