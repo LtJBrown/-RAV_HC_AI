@@ -216,6 +216,20 @@ private _knownOperationPhases = ["UNASSIGNED", "DEPLOYING", "CONSOLIDATING", "ON
 _counts set ["objectiveOperations", count _operations];
 _counts set ["objectiveOperationPhases", _operationPhases];
 
+private _positioningStats = missionNamespace getVariable ["rav_positioning_cycle_stats", createHashMap];
+private _positionCache = missionNamespace getVariable ["rav_tactical_position_cache", createHashMap];
+_counts set ["terrainPositioningStats", _positioningStats];
+_counts set ["terrainPositionCacheEntries", count _positionCache];
+{
+    private _metric = _positioningStats getOrDefault [_x, 0];
+    if !(_metric isEqualType 0 && {_metric >= 0}) then {
+        _warnings pushBack format ["Terrain-positioning metric %1 has an invalid value.", _x];
+    };
+} forEach ["queries", "cacheHits", "candidatesEvaluated", "waterRejected", "slopeRejected", "noSafeCandidate"];
+if (count _positionCache > 256) then {
+    _warnings pushBack format ["Terrain-position cache contains %1 entries; expected 256 or fewer.", count _positionCache];
+};
+
 private _result = createHashMapFromArray [
     ["ok", count _warnings isEqualTo 0],
     ["checkedAt", diag_tickTime],

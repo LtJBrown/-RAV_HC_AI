@@ -22,6 +22,7 @@ class CfgFunctions {
             class executePlan {};
             class getGroupKey {};
             class getObjectiveTaskPosition {};
+            class selectTacticalPosition {};
             class applyTacticalPosture {};
             class clearObjectiveWaypoint {};
             class issueObjectiveWaypoint {};
