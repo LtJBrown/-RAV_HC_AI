@@ -48,3 +48,8 @@ Do not test on a live operation server until the complete scenario passes in a d
 ## 1.8.0 coordinated attack movement smoke test
 
 `tests/coordinated_attack_smoke.sqf` validates SUPPORT_DEPLOYMENT, ASSAULT_ADVANCE, timeout fallback, and RESERVE_COMMIT using three existing server-local AI groups supplied through mission variables. The test creates no units and does not issue waypoints. It restores the previous `rav_attack_movement_states` value after completion. Full movement and locality behavior still require the dedicated-server regression scenarios.
+
+
+## Combined-arms support smoke test (1.9.0)
+
+Set `rav_test_combat_objective_id`, `rav_test_armor_group`, and `rav_test_target_position` to an active objective, a server-local AI group registered as a mission-placed combat-support platform, and a known/last-known target position. Run `[] execVM "tests\combined_arms_support_smoke.sqf";` on the dedicated server. Inspect `rav_test_combined_arms_result` and the server RPT. The test registers, queues, processes, releases, and unregisters one support asset; run it only in a disposable mission.

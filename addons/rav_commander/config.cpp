@@ -35,6 +35,15 @@ class CfgFunctions {
             class updateAttackMovementPhases {};
             class updateObjectiveOperations {};
             class releaseAssignment {};
+            class registerCombatAsset {};
+            class unregisterCombatAsset {};
+            class requestCombatSupport {};
+            class generateCombinedArmsRequests {};
+            class getCombatSupportPosition {};
+            class issueCombatSupportWaypoint {};
+            class clearCombatSupportWaypoint {};
+            class releaseCombatSupport {};
+            class processCombatSupport {};
             class runCommander {};
             class reportContact {};
             class scanContacts {};

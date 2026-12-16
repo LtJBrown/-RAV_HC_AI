@@ -205,3 +205,19 @@ Record assignment HashMaps, tagged waypoint lists, movement state, recovery coun
 13. Run `tests/coordinated_attack_smoke.sqf` with three existing server-local AI groups supplied by the mission.
 
 The smoke test checks decision-state transitions only. Waypoint movement, terrain suitability, combat pause, and dedicated-server locality must be tested in Arma.
+
+
+## Milestone 1.9.0 combined-arms support regression
+
+1. Register one server-local AI tank crew as ARMOR and one server-local AI AA crew as ANTI_AIR. Confirm role, side, vehicle, and original group posture are stored.
+2. Attempt to register a group containing a player, a non-local group, a group already registered as a reserve, and a group with an active objective assignment; confirm each registration is rejected.
+3. Add recent side-scoped ARMORED, AIR, and GROUND_VEHICLE contacts near an active objective with compatible registered assets. Confirm exactly the expected automatic role requests are queued.
+4. Add an enemy INFANTRY contact only. Confirm no combined-arms asset request is generated.
+5. Confirm requests are allocated in descending priority, use same-side assets only, prefer exact role matches over GENERAL, and never double-allocate one asset.
+6. Confirm support assets receive one waypoint tagged RAV_HC_AI_COMBAT_SUPPORT and task destinations are terrain-adjusted. Confirm unrelated mission waypoints remain intact.
+7. Move a support group to its task position. Confirm request and asset transition to ON_STATION. Move the target track more than 200 m and confirm controlled retasking.
+8. Change support-group locality away from the server. Confirm WAIT_LOCALITY and no remote command. Return locality and confirm the support task resumes.
+9. Destroy the registered vehicle while crew survive. Confirm the vehicle-required asset is marked LOST and request fails without attempting to task the destroyed platform.
+10. Expire, cancel, complete, and manually release active requests. Confirm RAV support waypoints are removed, original group settings and current mission waypoint are restored, and the asset becomes AVAILABLE when still viable.
+11. Run diagnostics with valid and deliberately corrupted asset/request records. Confirm unknown roles/statuses, missing groups/assets, and inconsistent IDs produce warnings.
+12. Run `[] execVM "tests\combined_arms_support_smoke.sqf";` on a dedicated server and record the returned HashMap plus server RPT.

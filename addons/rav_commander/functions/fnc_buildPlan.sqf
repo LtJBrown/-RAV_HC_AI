@@ -50,7 +50,8 @@ private _plan = [];
         {local _group} &&
         {{alive _x} count units _group > 0} &&
         {{isPlayer _x} count units _group isEqualTo 0} &&
-        {!(_group getVariable ["rav_is_reserve", false])}
+        {!(_group getVariable ["rav_is_reserve", false])} &&
+        {!(_group getVariable ["rav_is_combat_asset", false])}
     ) then {
         private _groupKey = [_group] call rav_fnc_getGroupKey;
         private _existing = _assignments getOrDefault [_groupKey, createHashMap];

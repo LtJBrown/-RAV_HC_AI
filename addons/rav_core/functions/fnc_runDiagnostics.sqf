@@ -281,6 +281,68 @@ private _knownAttackMovementPhases = ["SUPPORT_DEPLOYMENT", "ASSAULT_ADVANCE", "
 _counts set ["attackMovementStates", count _attackMovementStates];
 _counts set ["attackMovementPhases", _attackMovementPhases];
 
+private _combatAssets = missionNamespace getVariable ["rav_combat_assets", createHashMap];
+private _combatRequests = missionNamespace getVariable ["rav_combat_support_requests", createHashMap];
+private _combatAssetAvailable = 0;
+private _combatAssetAssigned = 0;
+private _combatAssetOnStation = 0;
+private _validCombatRoles = ["ARMOR", "ANTI_ARMOR", "ANTI_AIR", "MECHANIZED", "GENERAL"];
+{
+    private _assetId = _x;
+    private _asset = _combatAssets get _assetId;
+    private _group = _asset getOrDefault ["group", grpNull];
+    private _role = _asset getOrDefault ["role", "UNKNOWN"];
+    private _status = _asset getOrDefault ["status", "UNKNOWN"];
+    if (_status isEqualTo "AVAILABLE") then {_combatAssetAvailable = _combatAssetAvailable + 1};
+    if (_status in ["ASSIGNED", "WAIT_LOCALITY", "RELEASE_PENDING"]) then {_combatAssetAssigned = _combatAssetAssigned + 1};
+    if (_status isEqualTo "ON_STATION") then {_combatAssetOnStation = _combatAssetOnStation + 1};
+    if !(_role in _validCombatRoles) then {_warnings pushBack format ["Combat asset %1 has unknown role %2.", _assetId, _role]};
+    if (isNull _group) then {
+        _warnings pushBack format ["Combat asset %1 references a null group.", _assetId];
+    } else {
+        if (_status isEqualTo "AVAILABLE" && {!local _group}) then {
+            _warnings pushBack format ["Available combat asset %1 is not server-local.", _assetId];
+        };
+        if ((_group getVariable ["rav_combat_asset_id", ""]) isNotEqualTo _assetId) then {
+            _warnings pushBack format ["Combat asset %1 group registration variable does not match its registry key.", _assetId];
+        };
+        if (_status in ["ASSIGNED", "ON_STATION", "WAIT_LOCALITY"] && {(_asset getOrDefault ["requestId", ""]) isEqualTo ""}) then {
+            _warnings pushBack format ["Combat asset %1 is %2 but has no request ID.", _assetId, _status];
+        };
+    };
+} forEach (keys _combatAssets);
+private _combatRequestActive = 0;
+private _combatRequestFailed = 0;
+private _validCombatRequestStatuses = ["QUEUED", "DEPLOYING", "ON_STATION", "WAIT_LOCALITY", "RELEASE_PENDING", "RELEASED", "COMPLETE", "EXPIRED", "CANCELLED", "FAILED", "UNREGISTERED"];
+{
+    private _requestId = _x;
+    private _request = _combatRequests get _requestId;
+    private _status = _request getOrDefault ["status", "UNKNOWN"];
+    private _assetId = _request getOrDefault ["assetId", ""];
+    if (_status in ["QUEUED", "DEPLOYING", "ON_STATION", "WAIT_LOCALITY", "RELEASE_PENDING"]) then {_combatRequestActive = _combatRequestActive + 1};
+    if (_status isEqualTo "FAILED") then {_combatRequestFailed = _combatRequestFailed + 1};
+    if !(_status in _validCombatRequestStatuses) then {_warnings pushBack format ["Combat-support request %1 has unknown status %2.", _requestId, _status]};
+    if (_status in ["DEPLOYING", "ON_STATION", "WAIT_LOCALITY", "RELEASE_PENDING"] && {_assetId isEqualTo ""}) then {
+        _warnings pushBack format ["Combat-support request %1 is %2 but has no asset ID.", _requestId, _status];
+    };
+    if (_assetId isNotEqualTo "" && {count (_combatAssets getOrDefault [_assetId, createHashMap]) isEqualTo 0}) then {
+        _warnings pushBack format ["Combat-support request %1 references missing asset %2.", _requestId, _assetId];
+    };
+    if ((_request getOrDefault ["priority", -1]) < 0 || {(_request getOrDefault ["priority", 101]) > 100}) then {
+        _warnings pushBack format ["Combat-support request %1 has priority outside 0..100.", _requestId];
+    };
+    if (_status in ["QUEUED", "DEPLOYING", "ON_STATION", "WAIT_LOCALITY"] && {!((_request getOrDefault ["role", ""]) in _validCombatRoles)}) then {
+        _warnings pushBack format ["Combat-support request %1 has an invalid role.", _requestId];
+    };
+} forEach (keys _combatRequests);
+_counts set ["combatSupportAssets", count _combatAssets];
+_counts set ["combatSupportAssetsAvailable", _combatAssetAvailable];
+_counts set ["combatSupportAssetsAssigned", _combatAssetAssigned];
+_counts set ["combatSupportAssetsOnStation", _combatAssetOnStation];
+_counts set ["combatSupportRequests", count _combatRequests];
+_counts set ["combatSupportRequestsActive", _combatRequestActive];
+_counts set ["combatSupportRequestsFailed", _combatRequestFailed];
+
 private _positioningStats = missionNamespace getVariable ["rav_positioning_cycle_stats", createHashMap];
 private _positionCache = missionNamespace getVariable ["rav_tactical_position_cache", createHashMap];
 private _approachCache = missionNamespace getVariable ["rav_approach_route_cache", createHashMap];
@@ -317,7 +379,7 @@ private _result = createHashMapFromArray [
     ["warnings", _warnings]
 ];
 
-["Diagnostics complete: %1 warning(s), %2 objective(s), %3 assignment(s), %4 operation(s), %5 reserve(s), %6 transport asset(s), %7 supply point(s), %8 delivery record(s).", [count _warnings, count _objectives, count _assignments, count _operations, count _reserves, count _assets, count _points, count _deliveries]] call rav_fnc_log;
+["Diagnostics complete: %1 warning(s), %2 objective(s), %3 assignment(s), %4 operation(s), %5 reserve(s), %6 transport asset(s), %7 supply point(s), %8 delivery record(s), %9 combat-support asset(s), %10 combat-support request(s).", [count _warnings, count _objectives, count _assignments, count _operations, count _reserves, count _assets, count _points, count _deliveries, count _combatAssets, count _combatRequests]] call rav_fnc_log;
 {
     ["DIAGNOSTIC WARNING: %1", [_x]] call rav_fnc_log;
 } forEach _warnings;

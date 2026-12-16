@@ -15,6 +15,7 @@ if !(_side in [west, east, resistance]) exitWith {false};
 if !(local _group) exitWith {false};
 if ({isPlayer _x} count units _group > 0) exitWith {false};
 if ({alive _x} count units _group isEqualTo 0) exitWith {false};
+if (_group getVariable ["rav_is_combat_asset", false]) exitWith {false};
 if !(side _group isEqualTo _side) exitWith {false};
 
 private _reserves = missionNamespace getVariable ["rav_reinforcement_reserves", createHashMap];

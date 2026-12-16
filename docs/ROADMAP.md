@@ -220,3 +220,15 @@
 - [x] Publish attack movement state and diagnostics.
 - [ ] Validate phase transitions, timeout behavior, player insertion, combat pauses, and locality changes on a dedicated server.
 - [ ] Calibrate timeouts and distances across infantry, mechanized, and mixed force compositions.
+
+
+## Milestone 1.9 — Combined-arms support asset coordination (source implemented; runtime validation pending)
+- [x] Register existing server-local AI combat-support groups by explicit role.
+- [x] Queue mission-defined and intelligence-driven support requests.
+- [x] Allocate compatible same-side assets by role, priority, and distance.
+- [x] Select terrain-adjusted staging positions and score sampled approach risk.
+- [x] Track deployment, stationing, locality wait, release, expiry, and loss states.
+- [x] Prevent registered support groups from also being assigned as reserves, transport crews, or ordinary objective groups.
+- [x] Add diagnostics and a mission smoke test.
+- [ ] Validate vehicle crew locality, modded vehicle roles, and request recovery in Arma.
+- [ ] Add actual artillery, aviation, and fire-support execution adapters in later milestones.

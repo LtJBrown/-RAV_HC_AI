@@ -103,3 +103,12 @@ ATTACK group-level and waypoint settings are role-aware. ASSAULT retains RED/FUL
 The phase state is stored under `missionNamespace` variable `rav_attack_movement_states`, and the decision/operation records publish phase, support readiness, timeout, and reserve-commit fields. These are movement-coordination states only; RAV does not currently order actual suppressive fire, bounding overwatch, direct target assignments, or synchronized fire missions.
 
 When no actionable hostile track meets the existing confidence threshold, support is not a phase gate: the attack movement phase releases ASSAULT immediately. During a temporary route-recovery detour, SUPPORT is not marked ready until the detour is complete and its actual overwatch target is restored. Role-specific waypoint metadata is checked by on-demand diagnostics and refreshed after locality returns.
+
+
+## Combined-arms support assets (1.9.0)
+
+RAV can register existing AI groups as ARMOR, ANTI_ARMOR, ANTI_AIR, MECHANIZED, or GENERAL support assets. Registered assets are excluded from ordinary objective assignment and cannot also be registered as a reinforcement reserve or transport crew. Automatic support requests are generated from recent, side-scoped intelligence: ARMORED contacts request ANTI_ARMOR, AIR contacts request ANTI_AIR, and GROUND_VEHICLE contacts request ARMOR. Requests are only created if a compatible same-side asset is registered.
+
+The support allocator chooses a compatible available asset using side, role compatibility, asset priority, request priority, and distance. It selects a terrain-adjusted staging position relative to the friendly objective and hostile last-known track, then evaluates a bounded sampled approach corridor. Support groups receive one uniquely tagged `RAV_HC_AI_COMBAT_SUPPORT` MOVE waypoint. Requests track QUEUED, DEPLOYING, ON_STATION, WAIT_LOCALITY, RELEASE_PENDING, and terminal states. Releasing a request removes only the tagged support waypoint and restores the group's original settings and saved current waypoint when locality permits.
+
+This is support asset staging/tasking, not a complete weapon-control system. RAV does not order direct fire, assign targets to weapons, fire artillery, launch CAS, or fly aircraft. Registered assets must be mission placed and server local. Last-known intelligence coordinates are used; hostile live entity positions are not read by this system.

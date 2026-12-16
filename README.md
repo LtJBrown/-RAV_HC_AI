@@ -2,7 +2,7 @@
 
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander framework informed by NR6-HAL.
 
-## Current development status — 1.8.0 coordinated attack movement
+## Current development status — 1.9.0 combined-arms support coordination
 
 RAV is a modular, server-authoritative AI command framework. This is an active development build, not a complete NR6-HAL replacement and not a production-verified release.
 
@@ -35,6 +35,11 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Persistent per-objective attack movement state and diagnostics for phase changes, support readiness/timeouts, assault release, and reserve commitment.
 - Persistent objective-operation picture with UNASSIGNED, DEPLOYING, CONSOLIDATING, ON_STATION, ATTACKING, CONTESTED, and WAIT_LOCALITY phases, including role counts and threat/force-balance trends.
 - Automatic reinforcement requests based on objective threat and local friendly-force ratio; dispatch uses mission-registered reserves only.
+- Mission-registered combined-arms support assets with ARMOR, ANTI_ARMOR, ANTI_AIR, MECHANIZED, and GENERAL roles.
+- Manual support-request API plus automatic requests generated from recent side-scoped ARMORED, AIR, and GROUND_VEHICLE intelligence tracks when a compatible asset is registered.
+- Priority-based support asset allocation, terrain-aware staging positions, sampled approach-risk selection, and DEPLOYING / ON_STATION / WAIT_LOCALITY lifecycle tracking.
+- Safe support release with tagged-waypoint cleanup and restoration of the support group's original behavior, combat mode, speed, formation, and previous current waypoint.
+- Mutual-exclusion checks prevent a registered combat-support group from also being assigned as a reserve, transport crew, or ordinary objective group.
 - Existing ground transport registration and passenger movement state machine.
 - Supply point stock ledgers, prioritized stock requests, ground supply-delivery tasking, failed-delivery reconciliation, and explicit stock-backed service calls.
 - On-demand diagnostics including objective assignment state counts, coordinated-role integrity, objective-operation phases, and warnings.
@@ -44,7 +49,7 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Headless-client locality handoff is not implemented. Groups that leave server locality enter `WAIT_LOCALITY`; RAV will not remote-command them.
 - Player-containing groups are excluded from autonomous tasking. A player joining an assigned group causes RAV to release that assignment when safe cleanup is possible.
 - Reconnaissance uses Arma AI target knowledge and last-known positions; it is not a magical sensor.
-- Tactical doctrine remains bounded. Approach evaluation and stalled-route recovery sample straight-line corridor segments; they are not engine pathfinding, road-network routing, or a guarantee that AI can traverse the route. The route-risk visibility model treats hostile last-known contact coordinates as approximate observation points; it does not inspect live hostile positions. SUPPORT selects a candidate with approximate line of sight to the last-known track, but this is not an actual enemy sighting, fire-control solution, suppressive-fire command, or guarantee of weapon effectiveness. Ballistics, optics, weather, firing arcs, building firing positions, artillery, CAS, and air tasking are not implemented. When no suitable candidate is found, RAV falls back to a terrain-adjusted support position and records the no-LOS result. No full combined-arms commander or HC handoff is implemented.
+- Tactical doctrine remains bounded. Approach evaluation and stalled-route recovery sample straight-line corridor segments; they are not engine pathfinding, road-network routing, or a guarantee that AI can traverse the route. The route-risk visibility model treats hostile last-known contact coordinates as approximate observation points; it does not inspect live hostile positions. SUPPORT selects a candidate with approximate line of sight to the last-known track, but this is not an actual enemy sighting, fire-control solution, suppressive-fire command, or guarantee of weapon effectiveness. Ballistics, optics, weather, firing arcs, building firing positions, artillery, CAS, and air tasking are not implemented. When no suitable candidate is found, RAV falls back to a terrain-adjusted support position and records the no-LOS result. Combined-arms support currently stages mission-registered AI groups to support positions; it does not issue direct-fire orders, artillery missions, CAS, aviation tasking, weapon-specific engagement logic, or HC handoff.
 - Objective-operation phases describe RAV tasking/progress only. They do not infer capture, ownership, or mission completion; mission logic remains responsible for those states.
 - Terrain sampling is bounded to 17 candidates per uncached request and cached for 30 minutes; first-time selection can still add server work when many groups receive new or changed tasks.
 - Reinforcements require mission-registered reserve groups; the system does not spawn new units.
@@ -53,6 +58,30 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Vehicle AMMO service uses Arma's `setVehicleAmmo 1` after validation; compatibility with all modded vehicle ammunition systems must be tested.
 - Coordinated attack phases are tasking gates, not fire-control or suppression automation. SUPPORT is considered ready when it reaches its assigned overwatch destination; this does not prove that it has visual contact with an enemy. Timeouts intentionally release the next element if the preceding element cannot report ready.
 - No PBO compilation or in-game runtime validation has been completed.
+
+## Combined-arms support assets (1.9.0)
+
+Register existing AI groups on the server. Vehicle-oriented roles require at least one living crew member inside a vehicle; all registered groups must be server-local and AI-only.
+
+```sqf
+["BLUFOR_TANK_1", group tankCrewLeader, "ARMOR", 70, 2500] call rav_fnc_registerCombatAsset;
+["BLUFOR_AA_1", group aaCrewLeader, "ANTI_AIR", 85, 4000] call rav_fnc_registerCombatAsset;
+```
+
+Manual request example (target position must be a known/last-known intelligence coordinate):
+
+```sqf
+["REQ_OBJ_ALPHA_AA", "OBJ_ALPHA", "ANTI_AIR", _knownTrackPosition, "TRACK_001", 90, 1800] call rav_fnc_requestCombatSupport;
+```
+
+Release or unregister:
+
+```sqf
+["REQ_OBJ_ALPHA_AA", "Mission no longer requires support", "COMPLETE"] call rav_fnc_releaseCombatSupport;
+["BLUFOR_AA_1"] call rav_fnc_unregisterCombatAsset;
+```
+
+Automatic request generation maps ARMORED contacts to ANTI_ARMOR assets, AIR contacts to ANTI_AIR assets, and GROUND_VEHICLE contacts to ARMOR assets. It creates no request when no compatible registered asset exists. Support assets are only moved to a selected support/staging position; actual weapons employment remains under normal Arma AI behavior and mission logic.
 
 ## Requirements
 - Arma 3 (server and client versions should match).

@@ -15,6 +15,7 @@ private _commander = effectiveCommander _vehicle;
 if (isNull _commander) exitWith {false};
 private _crewGroup = group _commander;
 if (isNull _crewGroup || {!local _crewGroup}) exitWith {false};
+if (_crewGroup getVariable ["rav_is_combat_asset", false]) exitWith {false};
 private _side = side _crewGroup;
 if (_side isEqualTo sideUnknown) exitWith {false};
 private _id = netId _vehicle;
