@@ -156,3 +156,18 @@
 - [x] Add optional defensive-ring radius to objective registration.
 - [ ] Calibrate force-ratio thresholds and ring placement in Arma singleplayer and dedicated multiplayer.
 - [ ] Add terrain-aware defensive position selection and combined-arms coordination.
+
+
+## Milestone 1.4.0 — Coordinated objective operations (source implemented; runtime validation pending)
+- [x] Coordinate assigned groups by objective and posture using stable group keys.
+- [x] Rank assault elements by living strength with a modest mounted-group capability bonus.
+- [x] Assign ATTACK roles: ASSAULT, SUPPORT, and RESERVE.
+- [x] Assign DEFEND roles: SECURITY and DEFENDER.
+- [x] Assign REINFORCE roles: ANCHOR and RESERVE.
+- [x] Generate role-specific attack support and reinforcement staging positions.
+- [x] Publish persistent objective-operation phases and assignment/role counts.
+- [x] Track threat and force-ratio changes between commander cycles.
+- [x] Add diagnostics for invalid roles and operation records.
+- [ ] Validate multi-group role stability and waypoint behavior in Arma.
+- [ ] Replace geometric support/ring placements with terrain-aware position selection.
+- [ ] Add explicit fire-support, artillery, aviation, and combined-arms execution adapters.

@@ -129,3 +129,15 @@ Capture the group waypoint list, `rav_commander_assignments`, diagnostics HashMa
 7. Release or cancel assignments in each posture. Confirm original behavior, combat mode, speed mode, and formation are restored, and only the RAV-tagged waypoint is deleted.
 8. Confirm player-containing groups and non-server-local groups are never posture-commanded. Verify locality recovery resumes the current tactical task safely.
 9. Run `[] execVM "tests\tactical_doctrine_smoke.sqf";` in a disposable mission and inspect `rav_test_tactical_doctrine_result` plus the server RPT.
+
+## Milestone 1.4.0 coordinated objective operations
+1. Register one ATTACK objective with at least three eligible same-side AI groups and a valid last-known hostile track. Confirm the strongest group receives ASSAULT, the second SUPPORT, and the remainder RESERVE.
+2. Confirm SUPPORT receives a lateral support destination distinct from the assault track where terrain permits; RESERVE receives a staging destination between objective and hostile track.
+3. Add/remove an assigned group and confirm role ranking remains deterministic and does not issue duplicate RAV waypoints.
+4. Change the objective posture from ATTACK to DEFEND; confirm roles change to SECURITY/DEFENDER and groups move to separated ring slots.
+5. Change posture to REINFORCE; confirm ANCHOR remains at the objective and RESERVE groups occupy separated inner staging positions.
+6. Change threat and force ratio to produce CONTESTED; confirm the operation phase updates without changing objective owner/status.
+7. Confirm `rav_objective_operations` phase, role counts, group counts, threat delta, and force-ratio delta are refreshed each commander cycle.
+8. Run diagnostics with valid and deliberately corrupted operation records; confirm invalid roles, unknown phases, missing objectives, and negative counts are reported.
+9. Confirm mission-created non-RAV waypoints are retained when role retasking adds or replaces the RAV-owned waypoint.
+10. Repeat with locality loss/return and a player joining an assigned group; confirm the coordinator does not remote-command non-local groups and assignment cleanup still works.

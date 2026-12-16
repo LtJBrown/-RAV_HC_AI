@@ -1,4 +1,4 @@
-# Tactical doctrine — 1.3.0
+# Tactical doctrine — 1.3.0 posture and 1.4.0 coordinated operations
 
 RAV 1.3.0 turns objective posture recommendations into bounded movement and group-setting behavior. It remains a tactical task layer, not a full combined-arms command simulation.
 
@@ -48,3 +48,20 @@ On release, cancellation, or terminal route failure, RAV restores the group's or
 - Hostile positions remain last-known intelligence tracks; RAV does not read live enemy positions for this planning step.
 - Headless-client locality handoff is not implemented.
 - PBO compilation and in-game behavior tests are still required.
+
+
+## Coordinated elements (1.4.0)
+
+Assignments at the same objective are ranked deterministically by current living unit count, with a small bonus for a group containing mounted personnel. The stable RAV group key breaks ties. Roles are recalculated each commander cycle:
+
+| Posture | Role | Task behavior |
+|---|---|---|
+| ATTACK | ASSAULT | Moves toward the selected last-known hostile track. |
+| ATTACK | SUPPORT | Moves to a lateral support position offset from the selected track. |
+| ATTACK | RESERVE | Stages between the objective and hostile track at staggered lateral positions. |
+| DEFEND | SECURITY / DEFENDER | Holds separated defensive ring slots. |
+| REINFORCE | ANCHOR | Moves to the objective centre. |
+| REINFORCE | RESERVE | Stages on an inner ring around the objective. |
+| HOLD | GARRISON | Preserves the group's current assigned position. |
+
+These are movement/tasking roles, not combat behavior scripts. SUPPORT does not order suppressive fire; RESERVE does not guarantee a safe rally point; geometric positions are not checked for cover, line of sight, slope, or road access. All waypoint commands remain server-local.

@@ -6,7 +6,7 @@
 - The machine local to a group performs local AI commands. The system must detect and respond to locality changes.
 - Clients receive presentation/status data only; clients do not author strategic state.
 
-## Planned decision pipeline
+## Runtime decision pipeline
 1. **Observe** — collect known enemy reports, own forces, objective ownership, supply and transport availability.
 2. **Normalize** — convert legacy globals and objects into validated internal records.
 3. **Assess** — estimate force balance, threat, readiness, distance, terrain and objective priority.
@@ -47,3 +47,10 @@ The commander never sends remote commands to a headless client. A group that bec
 - Posture application changes group behavior, combat mode, speed, and formation. Original settings are retained and restored when cleanup is safe.
 - The commander retasks existing assignments on posture/target changes; attack-track retargeting is debounced to avoid excessive route churn.
 - These behaviors are geometric/coarse and require Arma runtime calibration.
+
+
+## Coordinated objective operations (1.4.0)
+- Active assignments are grouped by objective and ranked deterministically by living strength, with a small capability bonus when the group has mounted personnel.
+- ATTACK operations assign ASSAULT, SUPPORT, and RESERVE roles; DEFEND operations assign SECURITY and DEFENDER roles; REINFORCE operations assign ANCHOR and RESERVE roles.
+- Role-specific destinations are generated separately from the objective posture decision. Waypoint changes are server-local, tagged, and bounded by retask debounce rules.
+- `rav_objective_operations` stores an operational phase and counts for each active objective. Phases describe tasking progress only; they do not change ownership or capture state.

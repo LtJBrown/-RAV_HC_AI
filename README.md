@@ -2,7 +2,7 @@
 
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander framework informed by NR6-HAL.
 
-## Current development status — 1.3.0 tactical command behaviors
+## Current development status — 1.4.0 coordinated objective operations
 
 RAV is a modular, server-authoritative AI command framework. This is an active development build, not a complete NR6-HAL replacement and not a production-verified release.
 
@@ -18,17 +18,21 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Friendly force snapshots, contact reporting, AI-observed reconnaissance, contact classification/fusion/expiry, and confidence-weighted objective threat assessment with a selected last-known attack track.
 - Actionable DEFEND / REINFORCE / ATTACK / HOLD doctrine: defenders occupy separated ring positions, reinforcements concentrate at the objective, attacks move toward a confidence-weighted last-known hostile track, and hold tasks preserve their current position. Existing assignments are posture-updated and retasked with a 120-second attack-track retarget debounce.
 - Group-level tactical settings (behavior, combat mode, speed, and formation) are applied per posture and restored when an assignment is released or cancelled.
+- Coordinated objective elements: strongest group is assigned ASSAULT, second group SUPPORT, remaining groups RESERVE; defensive groups are divided into SECURITY/DEFENDER elements; reinforcement groups are divided into ANCHOR/RESERVE elements.
+- Role-specific destinations: assault groups use the hostile last-known track, support groups receive a lateral support position, reserves receive staggered lateral staging positions between the objective and attack track, and reinforcement reserves occupy an inner staging ring.
+- Persistent objective-operation picture with UNASSIGNED, DEPLOYING, CONSOLIDATING, ON_STATION, ATTACKING, CONTESTED, and WAIT_LOCALITY phases, including role counts and threat/force-balance trends.
 - Automatic reinforcement requests based on objective threat and local friendly-force ratio; dispatch uses mission-registered reserves only.
 - Existing ground transport registration and passenger movement state machine.
 - Supply point stock ledgers, prioritized stock requests, ground supply-delivery tasking, failed-delivery reconciliation, and explicit stock-backed service calls.
-- On-demand diagnostics including objective assignment state counts and integrity warnings.
+- On-demand diagnostics including objective assignment state counts, coordinated-role integrity, objective-operation phases, and warnings.
 
 ### Important limitations
 - The NR6-HAL compatibility addon remains a scaffold; legacy module classes, `NR6_fnc_*` entry points, and legacy globals are not mapped yet.
 - Headless-client locality handoff is not implemented. Groups that leave server locality enter `WAIT_LOCALITY`; RAV will not remote-command them.
 - Player-containing groups are excluded from autonomous tasking. A player joining an assigned group causes RAV to release that assignment when safe cleanup is possible.
 - Reconnaissance uses Arma AI target knowledge and last-known positions; it is not a magical sensor.
-- Tactical doctrine is still bounded: DEFEND positions are geometric offsets rather than terrain-aware strongpoints; ATTACK uses last-known contact positions and does not coordinate fire support, flanking, artillery, or air assets. No combined-arms commander or HC handoff is implemented.
+- Tactical doctrine is still bounded: defensive and support positions are geometric offsets rather than terrain-aware strongpoints; SUPPORT is a separate task position, not a fire-support or suppressive-fire command. ATTACK uses last-known contact positions and does not coordinate artillery, CAS, or air assets. No full combined-arms commander or HC handoff is implemented.
+- Objective-operation phases describe RAV tasking/progress only. They do not infer capture, ownership, or mission completion; mission logic remains responsible for those states.
 - Reinforcements require mission-registered reserve groups; the system does not spawn new units.
 - Transport uses existing registered ground vehicles and crews. It does not spawn vehicles, teleport passengers, perform air transport, or guarantee route/path success.
 - Supply deliveries currently track inventory movement between supply points; they do not create physical cargo objects. Explicit service calls are narrow adapters and are not automatic field resupply.
@@ -43,7 +47,7 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 ## Repository layout
 - `addons/rav_main`: base addon declaration.
 - `addons/rav_core`: initialization, state, scheduler, logging, diagnostics, and group snapshots.
-- `addons/rav_commander`: objectives, intelligence, assessments, tactical decisions, planning, and assignment lifecycle.
+- `addons/rav_commander`: objectives, intelligence, assessments, tactical decisions, assignment lifecycle, coordinated element roles, and objective-operation tracking.
 - `addons/rav_reinforcements`: reserve registration and reinforcement request/dispatch lifecycle.
 - `addons/rav_transport`: existing ground transport asset and passenger request state machine.
 - `addons/rav_logistics`: supply stock, requests, ground delivery, recovery, and explicit service adapters.
@@ -86,6 +90,29 @@ Release a group's RAV assignment without removing the objective:
 ```
 
 The server performs cleanup. If the group is not server-local at release time, cleanup is deferred until locality returns.
+
+## Objective operation status
+
+RAV publishes a server-side operational picture for each active objective:
+
+```sqf
+private _operations = missionNamespace getVariable ["rav_objective_operations", createHashMap];
+private _mainAO = _operations getOrDefault ["OBJ_ALPHA", createHashMap];
+
+if (count _mainAO > 0) then {
+    diag_log format [
+        "OBJ_ALPHA phase=%1 posture=%2 assigned=%3 active=%4 arrived=%5 roles=%6",
+        _mainAO getOrDefault ["phase", "UNKNOWN"],
+        _mainAO getOrDefault ["posture", "HOLD"],
+        _mainAO getOrDefault ["assignedGroups", 0],
+        _mainAO getOrDefault ["activeGroups", 0],
+        _mainAO getOrDefault ["arrivedGroups", 0],
+        _mainAO getOrDefault ["roleCounts", createHashMap]
+    ];
+};
+```
+
+Operation phases describe RAV's tasking state; they do not replace mission ownership/capture logic.
 
 ## Explicit supply-point services
 

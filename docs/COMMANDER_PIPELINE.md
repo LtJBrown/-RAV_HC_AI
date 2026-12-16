@@ -1,8 +1,8 @@
-# RAV Commander Pipeline — Milestone 0.2
+# RAV Commander Pipeline — Current Source: 1.4.0
 
-## What this milestone does
+## Current commander cycle
 
-This is the first functional, deliberately limited commander loop:
+The current server-side commander cycle runs the following bounded pipeline:
 
 1. Collects the server-visible group snapshot.
 2. Builds a side-based force assessment.
@@ -13,7 +13,7 @@ This is the first functional, deliberately limited commander loop:
 7. Verifies arrival, objective movement/removal, player takeover, locality changes, and stalled routes.
 8. Retries a stalled route twice (unless the group is in COMBAT), then fails it with a five-minute same-objective cooldown.
 
-It does not yet perform enemy intelligence fusion, attack/defend task selection, transport coordination, reinforcement management, or High Command integration.
+The core loop also runs the registered reinforcement, ground transport, and logistics managers. These systems remain separate bounded modules; the tactical coordinator does not yet orchestrate artillery, aviation, fire support, or headless-client workloads.
 
 ## Registering objectives
 
@@ -58,7 +58,9 @@ Remove an objective with:
 
 ## Current limitations
 
-- Tactical doctrine now drives bounded group movement and posture settings, but this is not a complete combined-arms commander.
+- Tactical doctrine and coordinated roles now drive bounded group movement and posture settings, but this is not a complete combined-arms commander.
+- ATTACK elements use ASSAULT, SUPPORT, and RESERVE roles. SUPPORT and RESERVE destinations are geometric approximations, not terrain-aware fire support or manoeuvre orders.
+- `rav_objective_operations` reports UNASSIGNED, DEPLOYING, CONSOLIDATING, ON_STATION, ATTACKING, CONTESTED, or WAIT_LOCALITY. These phases do not imply capture or ownership.
 - Objective ownership and validity are supplied by the mission; RAV does not capture or validate objectives.
 - Planning uses objective priority, tactical urgency, distance, assignment fill ratio, and posture-specific task positions. Terrain analysis, supply-aware planning, and a detailed combat-power model are not included.
 - The implementation has not been packaged with Addon Builder or tested in Arma 3. Validate on a disposable test mission before using it in a live operation.
@@ -80,3 +82,10 @@ The sixth objective argument remains maximum assignment distance. The seventh op
 Run `[] call rav_fnc_runDiagnostics;` to review counts of active, arrived, locality-waiting, and failed objective assignments.
 
 See `TACTICAL_DOCTRINE.md` for posture thresholds, defensive-ring geometry, retasking behavior, and limitations.
+
+
+## Coordinated operation status (1.4.0)
+
+The commander publishes a HashMap per active objective in `missionNamespace getVariable ["rav_objective_operations", createHashMap]`. Each record reports tasking phase, posture, assigned/active/arrived/locality-waiting groups, role counts, current threat, threat delta, force ratio, and force-ratio delta. Mission scripts may read these records for UI, briefings, or mission-specific logic. The records are telemetry only and do not authorize objective capture or mission completion.
+
+The coordination pass runs after new assignments are issued. This allows new groups to be included in role ranking in the same commander cycle. Role changes may replace only the tagged RAV objective waypoint; unrelated mission waypoints are not intentionally removed.

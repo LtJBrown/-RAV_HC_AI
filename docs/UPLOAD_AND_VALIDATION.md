@@ -95,6 +95,10 @@ Call `[] call rav_fnc_runDiagnostics;` on the server after mission state has bee
 
 ## 1.3.0 source status
 
-The 1.3.0 package was built from the live GitHub `main` source at commit `c56ff026ded7b3e8e04eb32347422da6c13b1e49`, which includes the uploaded 1.2.1 objective assignment lifecycle. The 1.3.0 tactical command behavior changes are a local development package and have not been pushed to GitHub. Review the full tree diff before replacing the repository contents.
+The 1.3.0 tactical command source is present in the live GitHub `main` tree. The later repository check used as the 1.4.0 baseline was commit `b1d17bea280f71819c1cc9f406dd553b5f35940a` (2026-12-16T21:56:34Z).
+
+## 1.4.0 source status
+
+The 1.4.0 coordinated objective operations work is a local development package built from the checked live 1.3.0 tree. It adds deterministic per-objective element roles, role-specific task destinations, persistent objective-operation phases, telemetry, diagnostics, and a smoke-test script. It has not been pushed to GitHub.
 
 Static checks and ZIP integrity checks are not substitutes for PBO compilation or runtime regression. Follow the Addon Builder and test-plan procedures before using the build on an operation server.
