@@ -144,6 +144,9 @@ private _seenObjectiveIds = createHashMap;
 
     if (!isNull _group) then {
         private _storedGroupKey = _group getVariable ["rav_commander_group_key", ""];
+        if (_assignmentStatus in ["ACTIVE", "ARRIVED"] && {(_assignment getOrDefault ["waypointOperationRole", ""]) isNotEqualTo ""} && {(_assignment getOrDefault ["operationRole", ""]) isNotEqualTo (_assignment getOrDefault ["waypointOperationRole", ""])}) then {
+            _warnings pushBack format ["Objective assignment %1 waypoint role %2 does not match current operation role %3.", _assignmentKey, _assignment getOrDefault ["waypointOperationRole", ""], _assignment getOrDefault ["operationRole", ""]];
+        };
         if (_storedGroupKey isNotEqualTo _assignmentKey) then {
             _warnings pushBack format ["Objective assignment %1 group identity key does not match the assignment map key.", _assignmentKey];
         };
@@ -253,6 +256,30 @@ private _knownOperationPhases = ["UNASSIGNED", "DEPLOYING", "CONSOLIDATING", "ON
 } forEach (keys _operations);
 _counts set ["objectiveOperations", count _operations];
 _counts set ["objectiveOperationPhases", _operationPhases];
+
+private _attackMovementStates = missionNamespace getVariable ["rav_attack_movement_states", createHashMap];
+private _attackMovementPhases = createHashMap;
+private _knownAttackMovementPhases = ["SUPPORT_DEPLOYMENT", "ASSAULT_ADVANCE", "RESERVE_COMMIT"];
+{
+    private _movementObjectiveId = _x;
+    private _movementState = _attackMovementStates get _movementObjectiveId;
+    private _movementPhase = _movementState getOrDefault ["phase", "UNKNOWN"];
+    _attackMovementPhases set [_movementPhase, (_attackMovementPhases getOrDefault [_movementPhase, 0]) + 1];
+    if !(_movementPhase in _knownAttackMovementPhases) then {
+        _warnings pushBack format ["Attack movement state %1 has unknown phase %2.", _movementObjectiveId, _movementPhase];
+    };
+    if !(_movementObjectiveId in _objectiveIds) then {
+        _warnings pushBack format ["Attack movement state %1 has no registered objective.", _movementObjectiveId];
+    };
+    if ((_movementState getOrDefault ["supportRequired", 0]) < 0 || {(_movementState getOrDefault ["supportReady", 0]) < 0} || {(_movementState getOrDefault ["supportReady", 0]) > (_movementState getOrDefault ["supportRequired", 0])}) then {
+        _warnings pushBack format ["Attack movement state %1 has invalid support counts.", _movementObjectiveId];
+    };
+    if ((_movementState getOrDefault ["phaseStartedAt", -1]) < 0) then {
+        _warnings pushBack format ["Attack movement state %1 has an invalid phase timestamp.", _movementObjectiveId];
+    };
+} forEach (keys _attackMovementStates);
+_counts set ["attackMovementStates", count _attackMovementStates];
+_counts set ["attackMovementPhases", _attackMovementPhases];
 
 private _positioningStats = missionNamespace getVariable ["rav_positioning_cycle_stats", createHashMap];
 private _positionCache = missionNamespace getVariable ["rav_tactical_position_cache", createHashMap];

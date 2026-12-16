@@ -133,19 +133,31 @@ if (_posture isEqualTo "ATTACK") exitWith {
             private _dx = (_target3D select 0) - (_centre3D select 0);
             private _dy = (_target3D select 1) - (_centre3D select 1);
             private _length = sqrt ((_dx * _dx) + (_dy * _dy));
-            private _midpoint = [
-                ((_centre3D select 0) + (_target3D select 0)) / 2,
-                ((_centre3D select 1) + (_target3D select 1)) / 2,
-                _target3D select 2
-            ];
-            if (_length > 1) then {
-                private _reserveRank = ((floor _roleRank) - 1) max 1;
-                private _sideOffset = if ((_reserveRank mod 2) isEqualTo 1) then {1} else {-1};
-                private _lateral = (65 * (1 + floor ((_reserveRank - 1) / 2))) min 195;
-                _midpoint set [0, (_midpoint select 0) - ((_dy / _length) * _lateral * _sideOffset)];
-                _midpoint set [1, (_midpoint select 1) + ((_dx / _length) * _lateral * _sideOffset)];
+            private _reserveRank = ((floor _roleRank) - 2) max 0;
+            private _sideOffset = if ((_reserveRank mod 2) isEqualTo 0) then {1} else {-1};
+            private _lateral = (65 * (1 + floor (_reserveRank / 2))) min 195;
+            private _reservePosition = if (_decision getOrDefault ["reserveCommitted", false]) then {
+                // Once released, reserves form a staggered second line behind
+                // the assault element rather than converging on the same track.
+                private _commit = +_target3D;
+                if (_length > 1) then {
+                    _commit set [0, (_target3D select 0) - ((_dx / _length) * 145) - ((_dy / _length) * _lateral * _sideOffset)];
+                    _commit set [1, (_target3D select 1) - ((_dy / _length) * 145) + ((_dx / _length) * _lateral * _sideOffset)];
+                };
+                _commit
+            } else {
+                private _staging = [
+                    ((_centre3D select 0) + (_target3D select 0)) / 2,
+                    ((_centre3D select 1) + (_target3D select 1)) / 2,
+                    _target3D select 2
+                ];
+                if (_length > 1) then {
+                    _staging set [0, (_staging select 0) - ((_dy / _length) * _lateral * _sideOffset)];
+                    _staging set [1, (_staging select 1) + ((_dx / _length) * _lateral * _sideOffset)];
+                };
+                _staging
             };
-            [_midpoint, "ATTACK", "RESERVE", _target3D, 75] call _selectPosition
+            [_reservePosition, "ATTACK", "RESERVE", _target3D, 75] call _selectPosition
         } else {
             // ASSAULT elements stage short of the hostile last-known position.
             private _dx = (_target3D select 0) - (_centre3D select 0);

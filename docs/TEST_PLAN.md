@@ -186,3 +186,22 @@ The smoke test validates selector contracts and basic map constraints only. Cand
 11. Run `[] execVM "tests\movement_recovery_smoke.sqf";` in a disposable mission. Confirm the planner declines invalid/short routes, obeys the three-query budget, and publishes non-negative counters.
 
 Record assignment HashMaps, tagged waypoint lists, movement state, recovery counters, server RPT output, and observed route progress. The above runtime cases remain unperformed by source validation.
+
+
+## Milestone 1.8.0 coordinated attack movement regression
+
+1. Register an ATTACK objective with one ASSAULT group, one SUPPORT group, and at least one RESERVE group. Confirm role assignment is complete before the movement phase is evaluated.
+2. Confirm the ASSAULT group receives a hold position and does not advance while SUPPORT is still moving to its assigned overwatch point.
+3. Move SUPPORT inside its configured arrival radius; on the next commander cycle confirm `rav_attack_movement_states` advances to `ASSAULT_ADVANCE` and the assault waypoint is issued.
+4. Keep SUPPORT away from its destination for 300 seconds; confirm the support timeout advances the phase, records `supportTimedOut=true`, and releases ASSAULT without issuing remote commands.
+5. Confirm RESERVE groups remain at their staging positions during `ASSAULT_ADVANCE`.
+6. Move ASSAULT within 350 m of the hostile last-known track or to its assigned standoff destination; confirm the phase advances to `RESERVE_COMMIT`.
+7. Confirm committed reserves receive separate second-line positions and do not converge on one waypoint.
+8. Keep ASSAULT outside its target area for 420 seconds; confirm the safety timeout commits reserves and does not mark the objective captured or the assault successful.
+9. Change posture from ATTACK to DEFEND/HOLD during each phase; confirm attack phase state is removed and existing posture behavior takes over.
+10. Add a player to SUPPORT or move it to another locality during setup; confirm player groups are ignored, non-local support is not remote-commanded, and the timeout/phase fallback behaves as documented.
+11. Release/cancel each role and confirm original group behavior, combat mode, speed, and formation are restored.
+12. Run diagnostics during all phases and verify no invalid phase names, negative support counts, missing objective references, or stale movement-state records.
+13. Run `tests/coordinated_attack_smoke.sqf` with three existing server-local AI groups supplied by the mission.
+
+The smoke test checks decision-state transitions only. Waypoint movement, terrain suitability, combat pause, and dedicated-server locality must be tested in Arma.

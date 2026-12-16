@@ -30,6 +30,7 @@ private _assignmentState = [_objectives] call rav_fnc_processAssignments;
 private _plan = [_snapshot, _objectives] call rav_fnc_buildPlan;
 private _ordersIssued = [_plan] call rav_fnc_executePlan;
 private _coordination = [_objectives, _decisions] call rav_fnc_coordinateObjectiveOperations;
+_decisions = missionNamespace getVariable ["rav_tactical_decisions", _decisions];
 private _operationPicture = [_objectives, _objectiveAssessments, _decisions] call rav_fnc_updateObjectiveOperations;
 private _automaticReinforcementRequests = [_objectives, _objectiveAssessments] call rav_fnc_generateReinforcementNeeds;
 private _reinforcementsDispatched = [_snapshot, _objectives, _decisions] call rav_fnc_processReinforcements;
@@ -49,6 +50,11 @@ _state set ["objectiveOperations", _operationPicture];
 _state set ["operationRoleChanges", _coordination getOrDefault ["roleChanges", 0]];
 _state set ["operationWaypointRetasks", _coordination getOrDefault ["waypointsRetasked", 0]];
 _state set ["operationRetaskFailures", _coordination getOrDefault ["retaskFailures", 0]];
+_state set ["attackMovementPhaseChanges", _coordination getOrDefault ["attackPhaseChanges", 0]];
+_state set ["attackObjectivesWaitingForSupport", _coordination getOrDefault ["supportWaitingObjectives", 0]];
+_state set ["attackObjectivesWithAssaultReleased", _coordination getOrDefault ["assaultReleasedObjectives", 0]];
+_state set ["attackObjectivesWithReservesCommitted", _coordination getOrDefault ["reserveCommittedObjectives", 0]];
+_state set ["attackSupportTimeouts", _coordination getOrDefault ["supportTimeouts", 0]];
 _state set ["objectiveOperationPhaseChanges", _operationPicture getOrDefault ["phaseChanges", 0]];
 _state set ["terrainPositioning", missionNamespace getVariable ["rav_positioning_cycle_stats", createHashMap]];
 _state set ["assignmentState", _assignmentState];
@@ -85,8 +91,8 @@ private _recoveredWaypointCount = _assignmentState getOrDefault ["waypointRecove
 private _retryCount = _assignmentState getOrDefault ["retried", 0];
 private _failureCount = _assignmentState getOrDefault ["failed", 0];
 private _positioningStats = missionNamespace getVariable ["rav_positioning_cycle_stats", createHashMap];
-if (_ordersIssued > 0 || {_recoveredWaypointCount > 0} || {_retryCount > 0} || {_failureCount > 0} || {(_coordination getOrDefault ["roleChanges", 0]) > 0} || {(_coordination getOrDefault ["waypointsRetasked", 0]) > 0} || {(_operationPicture getOrDefault ["phaseChanges", 0]) > 0} || {(_assignmentState getOrDefault ["routeRecoverySuccess", 0]) > 0} || {(_assignmentState getOrDefault ["movementStalled", 0]) > 0}) then {
-    ["Commander cycle: %1 plans, %2 orders, %3 active, %4 arrived, %5 locality-waiting, %6 roles updated, %7 operation retasks, %8 objective phases changed, %9 failures, %10 terrain queries (%11 cache hits / %12 candidates), %13 approach queries (%14 visible samples), %15 overwatch LOS candidates of %16 evaluated, %17 route recoveries, %18 movement stalls.", [count _plan, _ordersIssued, _activeTaskCount, _arrivedTaskCount, _waitingTaskCount, _coordination getOrDefault ["roleChanges", 0], _coordination getOrDefault ["waypointsRetasked", 0], _operationPicture getOrDefault ["phaseChanges", 0], _failureCount, _positioningStats getOrDefault ["queries", 0], _positioningStats getOrDefault ["cacheHits", 0], _positioningStats getOrDefault ["candidatesEvaluated", 0], _positioningStats getOrDefault ["approachQueries", 0], _positioningStats getOrDefault ["approachVisibleSamples", 0], _positioningStats getOrDefault ["overwatchCandidatesVisible", 0], _positioningStats getOrDefault ["overwatchCandidatesEvaluated", 0], _assignmentState getOrDefault ["routeRecoverySuccess", 0], _assignmentState getOrDefault ["movementStalled", 0]]] call rav_fnc_log;
+if (_ordersIssued > 0 || {_recoveredWaypointCount > 0} || {_retryCount > 0} || {_failureCount > 0} || {(_coordination getOrDefault ["roleChanges", 0]) > 0} || {(_coordination getOrDefault ["waypointsRetasked", 0]) > 0} || {(_operationPicture getOrDefault ["phaseChanges", 0]) > 0} || {(_assignmentState getOrDefault ["routeRecoverySuccess", 0]) > 0} || {(_assignmentState getOrDefault ["movementStalled", 0]) > 0} || {(_coordination getOrDefault ["attackPhaseChanges", 0]) > 0} || {(_coordination getOrDefault ["supportTimeouts", 0]) > 0}) then {
+    ["Commander cycle: %1 plans, %2 orders, %3 active, %4 arrived, %5 locality-waiting, %6 roles updated, %7 operation retasks, %8 objective phases changed, %9 failures, %10 terrain queries (%11 cache hits / %12 candidates), %13 approach queries (%14 visible samples), %15 overwatch LOS candidates of %16 evaluated, %17 route recoveries, %18 movement stalls, %19 attack phase changes, %20 waiting on support, %21 reserve commits.", [count _plan, _ordersIssued, _activeTaskCount, _arrivedTaskCount, _waitingTaskCount, _coordination getOrDefault ["roleChanges", 0], _coordination getOrDefault ["waypointsRetasked", 0], _operationPicture getOrDefault ["phaseChanges", 0], _failureCount, _positioningStats getOrDefault ["queries", 0], _positioningStats getOrDefault ["cacheHits", 0], _positioningStats getOrDefault ["candidatesEvaluated", 0], _positioningStats getOrDefault ["approachQueries", 0], _positioningStats getOrDefault ["approachVisibleSamples", 0], _positioningStats getOrDefault ["overwatchCandidatesVisible", 0], _positioningStats getOrDefault ["overwatchCandidatesEvaluated", 0], _assignmentState getOrDefault ["routeRecoverySuccess", 0], _assignmentState getOrDefault ["movementStalled", 0], _coordination getOrDefault ["attackPhaseChanges", 0], _coordination getOrDefault ["supportWaitingObjectives", 0], _coordination getOrDefault ["reserveCommittedObjectives", 0]]] call rav_fnc_log;
 };
 
 true

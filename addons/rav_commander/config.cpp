@@ -32,6 +32,7 @@ class CfgFunctions {
             class issueObjectiveWaypoint {};
             class processAssignments {};
             class coordinateObjectiveOperations {};
+            class updateAttackMovementPhases {};
             class updateObjectiveOperations {};
             class releaseAssignment {};
             class runCommander {};

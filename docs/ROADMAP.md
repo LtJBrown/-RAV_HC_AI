@@ -209,3 +209,14 @@
 - [x] Add diagnostics and a movement recovery smoke test.
 - [ ] Validate recovery on blocked roads, steep terrain, urban clutter, and narrow passages in Arma.
 - [ ] Validate COMBAT pause/resume timing with real AI engagement behavior.
+
+
+## Milestone 1.8 — Coordinated attack movement (source implemented; runtime validation pending)
+- [x] Add SUPPORT_DEPLOYMENT, ASSAULT_ADVANCE, and RESERVE_COMMIT phases per active ATTACK objective.
+- [x] Hold assault elements until support reaches its assigned overwatch position or the 300-second safety timeout expires.
+- [x] Keep reserves staged until assault reaches the target area or the 420-second assault timeout expires.
+- [x] Move committed reserves to staggered second-line positions behind the assault.
+- [x] Apply role-aware ATTACK group and waypoint settings.
+- [x] Publish attack movement state and diagnostics.
+- [ ] Validate phase transitions, timeout behavior, player insertion, combat pauses, and locality changes on a dedicated server.
+- [ ] Calibrate timeouts and distances across infantry, mechanized, and mixed force compositions.

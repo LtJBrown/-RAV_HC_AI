@@ -43,3 +43,8 @@ Do not test on a live operation server until the complete scenario passes in a d
 ## 1.7.0 adaptive movement and route recovery smoke test
 
 `tests/movement_recovery_smoke.sqf` validates invalid-input handling, short-route rejection, bounded six-candidate route recovery evaluation, telemetry counters, and (when `rav_test_movement_group` plus `rav_test_movement_target` are supplied) the movement-state result contract. It does not command the test group or guarantee a recovery candidate on every terrain. Blocked-route, combat-pause, detour completion, and locality behavior require the runtime scenarios in `docs/TEST_PLAN.md`.
+
+
+## 1.8.0 coordinated attack movement smoke test
+
+`tests/coordinated_attack_smoke.sqf` validates SUPPORT_DEPLOYMENT, ASSAULT_ADVANCE, timeout fallback, and RESERVE_COMMIT using three existing server-local AI groups supplied through mission variables. The test creates no units and does not issue waypoints. It restores the previous `rav_attack_movement_states` value after completion. Full movement and locality behavior still require the dedicated-server regression scenarios.

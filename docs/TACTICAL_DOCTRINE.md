@@ -84,3 +84,22 @@ When the direct corridor score reaches the configured risk threshold, the task-p
 ATTACK/SUPPORT groups use `rav_fnc_selectOverwatchPosition`. It tests a preferred support location and six positions on a bounded arc between the objective and hostile last-known track. Each candidate is terrain-adjusted and scored using `checkVisibility`, nearby cover, slope, range to the track, distance from the preferred support location, and sampled approach risk. If no candidate exceeds the visibility threshold, RAV keeps the best terrain-adjusted fallback and records `NO_CLEAR_LAST_KNOWN_LINE_OF_SIGHT`.
 
 The LOS check is only against a ground-height approximation of the last-known track. It is not proof of actual enemy occupancy, visibility through optics, ballistic clearance, suppression, or engagement capability. Cache sizes are limited to 256 route results and 128 overwatch results; route results expire after 45 seconds and overwatch results after 90 seconds.
+
+
+## Coordinated attack movement (1.8.0)
+
+RAV ATTACK posture now uses an objective-level movement phase manager. Roles are ranked and assigned before the movement phase is evaluated, ensuring that phase logic sees the complete ASSAULT/SUPPORT/RESERVE set.
+
+| Phase | ASSAULT | SUPPORT | RESERVE | Exit condition |
+|---|---|---|---|---|
+| SUPPORT_DEPLOYMENT | Holds at its current position | Moves to its selected overwatch destination | Moves to its staging point | Support arrives at its assigned point, no usable support remains, or 300 seconds elapse |
+| ASSAULT_ADVANCE | Advances toward the selected last-known track | Holds its overwatch point | Remains staged | Assault gets within 350 m of the track/arrives at its standoff task, no assault remains for 90 seconds, or 420 seconds elapse |
+| RESERVE_COMMIT | Continues its task | Continues its task | Moves to staggered second-line positions behind the assault | Persists until posture changes or objective is deactivated |
+
+SUPPORT readiness is based on reaching the assigned RAV position; it does not prove line of sight or enemy contact. The 300-second timeout prevents a dead or non-local support assignment from freezing an attack indefinitely. The 420-second assault timeout commits reserves as a fallback, not as a claim that the assault succeeded. Reserve targets are staggered laterally to avoid converging on the same waypoint.
+
+ATTACK group-level and waypoint settings are role-aware. ASSAULT retains RED/FULL/LINE settings, SUPPORT uses AWARE/YELLOW/LIMITED/WEDGE, and RESERVE uses AWARE/YELLOW/NORMAL/WEDGE. The original group posture is still captured once and restored by the assignment release path.
+
+The phase state is stored under `missionNamespace` variable `rav_attack_movement_states`, and the decision/operation records publish phase, support readiness, timeout, and reserve-commit fields. These are movement-coordination states only; RAV does not currently order actual suppressive fire, bounding overwatch, direct target assignments, or synchronized fire missions.
+
+When no actionable hostile track meets the existing confidence threshold, support is not a phase gate: the attack movement phase releases ASSAULT immediately. During a temporary route-recovery detour, SUPPORT is not marked ready until the detour is complete and its actual overwatch target is restored. Role-specific waypoint metadata is checked by on-demand diagnostics and refreshed after locality returns.

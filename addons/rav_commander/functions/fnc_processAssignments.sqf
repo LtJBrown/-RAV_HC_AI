@@ -158,7 +158,7 @@ private _stats = createHashMapFromArray [
                         private _currentPosture = _record getOrDefault ["posture", "HOLD"];
                         private _desiredPosture = _decision getOrDefault ["posture", _currentPosture];
                         if (_desiredPosture in ["DEFEND", "REINFORCE", "ATTACK", "HOLD"] && {_desiredPosture isNotEqualTo _currentPosture}) then {
-                            if ([_group, _desiredPosture] call rav_fnc_applyTacticalPosture) then {
+                            if ([_group, _desiredPosture, false, _record getOrDefault ["operationRole", ""]] call rav_fnc_applyTacticalPosture) then {
                                 _record set ["posture", _desiredPosture];
                                 _record set ["postureChangedAt", _now];
                                 _group setVariable ["rav_commander_posture", _desiredPosture];
@@ -166,22 +166,36 @@ private _stats = createHashMapFromArray [
                         };
 
                         private _posture = _record getOrDefault ["posture", "HOLD"];
-                        private _desiredTaskPosition = if (_posture isEqualTo "HOLD" && {count _oldTarget >= 2}) then {
-                            +_oldTarget
+                        private _operationRole = _record getOrDefault ["operationRole", ""];
+                        private _assaultHeldForSupport = _posture isEqualTo "ATTACK" && {_operationRole isEqualTo "ASSAULT"} && {(_decision getOrDefault ["movementPhase", "SUPPORT_DEPLOYMENT"]) isEqualTo "SUPPORT_DEPLOYMENT"};
+                        private _desiredTaskPosition = if (_assaultHeldForSupport) then {
+                            getPosATL (leader _group)
                         } else {
-                            [
-                                _objective,
-                                _posture,
-                                _record getOrDefault ["defenseSlot", 0],
-                                _decision,
-                                _record getOrDefault ["operationRole", ""],
-                                _record getOrDefault ["operationRank", 0],
-                                getPosATL (leader _group)
-                            ] call rav_fnc_getObjectiveTaskPosition
+                            if (_posture isEqualTo "HOLD" && {count _oldTarget >= 2}) then {
+                                +_oldTarget
+                            } else {
+                                [
+                                    _objective,
+                                    _posture,
+                                    _record getOrDefault ["defenseSlot", 0],
+                                    _decision,
+                                    _operationRole,
+                                    _record getOrDefault ["operationRank", 0],
+                                    getPosATL (leader _group)
+                                ] call rav_fnc_getObjectiveTaskPosition
+                            }
                         };
                         if (count _desiredTaskPosition < 2) then {_desiredTaskPosition = +_objectivePosition};
                         private _postureChanged = _desiredPosture isNotEqualTo _currentPosture;
                         private _routeRecoveryActive = _record getOrDefault ["routeRecoveryActive", false];
+                        if (_assaultHeldForSupport && {_routeRecoveryActive}) then {
+                            _record set ["assaultHoldApplied", false];
+                            _record set ["routeRecoveryActive", false];
+                            _record deleteAt "routeRecoveryWaypoint";
+                            _record deleteAt "routeRecoveryFinalTarget";
+                            _record deleteAt "routeRecoveryStartedAt";
+                            _routeRecoveryActive = false;
+                        };
                         private _routeRecoveryReached = false;
                         if (_routeRecoveryActive) then {
                             private _recoveryWaypoint = _record getOrDefault ["routeRecoveryWaypoint", []];
@@ -229,7 +243,8 @@ private _stats = createHashMapFromArray [
                                 _waypointIndex,
                                 _oldTarget,
                                 _completionRadius,
-                                _posture
+                                _posture,
+                                _operationRole
                             ] call rav_fnc_issueObjectiveWaypoint;
 
                             if (_newIndex >= 0) then {
@@ -287,7 +302,8 @@ private _stats = createHashMapFromArray [
                                         -1,
                                         [],
                                         _effectiveCompletionRadius,
-                                        _posture
+                                        _posture,
+                                        _operationRole
                                     ] call rav_fnc_issueObjectiveWaypoint;
                                     if (_restoredIndex >= 0) then {
                                         _record set ["waypointIndex", _restoredIndex];
@@ -328,7 +344,8 @@ private _stats = createHashMapFromArray [
                                         -1,
                                         [],
                                         _effectiveCompletionRadius,
-                                        _posture
+                                        _posture,
+                                        _operationRole
                                     ] call rav_fnc_issueObjectiveWaypoint;
                                     if (_returnIndex >= 0) then {
                                         _record set ["status", "ACTIVE"];
@@ -411,7 +428,8 @@ private _stats = createHashMapFromArray [
                                                             _waypointIndex,
                                                             _oldTarget,
                                                             _completionRadius min 60,
-                                                            _posture
+                                                            _posture,
+                                                            _operationRole
                                                         ] call rav_fnc_issueObjectiveWaypoint;
                                                         if (_recoveryIndex >= 0) then {
                                                             _record set ["targetPosition", +_recoveryPosition];
@@ -445,7 +463,8 @@ private _stats = createHashMapFromArray [
                                                             _waypointIndex,
                                                             _oldTarget,
                                                             _effectiveCompletionRadius,
-                                                            _posture
+                                                            _posture,
+                                                            _operationRole
                                                         ] call rav_fnc_issueObjectiveWaypoint;
                                                         if (_newIndex >= 0) then {
                                                             _record set ["waypointIndex", _newIndex];

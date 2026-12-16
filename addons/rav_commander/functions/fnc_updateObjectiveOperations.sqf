@@ -110,6 +110,12 @@ private _changed = 0;
             ["forceRatioDelta", _ratioDelta],
             ["attackTargetId", _assessment getOrDefault ["attackTargetId", ""]],
             ["attackTargetConfidence", _assessment getOrDefault ["attackTargetConfidence", 0]],
+            ["attackMovementPhase", _decision getOrDefault ["movementPhase", "INACTIVE"]],
+            ["supportReady", _decision getOrDefault ["supportReady", false]],
+            ["supportRequired", _decision getOrDefault ["supportRequired", 0]],
+            ["supportReadyCount", _decision getOrDefault ["supportReadyCount", 0]],
+            ["reserveCommitted", _decision getOrDefault ["reserveCommitted", false]],
+            ["movementPhaseReason", _decision getOrDefault ["movementPhaseReason", ""]],
             ["updatedAt", _now]
         ]];
     };

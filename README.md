@@ -2,7 +2,7 @@
 
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander framework informed by NR6-HAL.
 
-## Current development status — 1.7.0 adaptive movement and route recovery
+## Current development status — 1.8.0 coordinated attack movement
 
 RAV is a modular, server-authoritative AI command framework. This is an active development build, not a complete NR6-HAL replacement and not a production-verified release.
 
@@ -29,6 +29,10 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Dedicated SUPPORT overwatch candidate selection with terrain scoring and approximate `checkVisibility` evaluation against the selected hostile last-known track.
 - Bounded 45-second approach-route cache and 90-second overwatch cache, with hard entry limits and diagnostic counters.
 - Route-recovery planning is globally capped at three candidate-planning calls per commander cycle; additional stalled groups use the existing waypoint retry fallback.
+- Coordinated ATTACK movement phases: SUPPORT_DEPLOYMENT, ASSAULT_ADVANCE, and RESERVE_COMMIT. Assault elements hold at their current rally position until the support element reaches its assigned overwatch point or the 300-second support setup timeout expires.
+- Reserve elements hold at their staggered staging points until the assault reaches the tracked target area or the 420-second assault phase timeout expires; committed reserves move to a staggered second line behind the assault.
+- Role-aware group and waypoint settings: ASSAULT uses the attack posture, SUPPORT uses controlled limited-speed settings, and RESERVE uses a measured normal-speed posture. Role changes are applied without replacing the saved original group settings.
+- Persistent per-objective attack movement state and diagnostics for phase changes, support readiness/timeouts, assault release, and reserve commitment.
 - Persistent objective-operation picture with UNASSIGNED, DEPLOYING, CONSOLIDATING, ON_STATION, ATTACKING, CONTESTED, and WAIT_LOCALITY phases, including role counts and threat/force-balance trends.
 - Automatic reinforcement requests based on objective threat and local friendly-force ratio; dispatch uses mission-registered reserves only.
 - Existing ground transport registration and passenger movement state machine.
@@ -47,6 +51,7 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Transport uses existing registered ground vehicles and crews. It does not spawn vehicles, teleport passengers, perform air transport, or guarantee route/path success.
 - Supply deliveries currently track inventory movement between supply points; they do not create physical cargo objects. Explicit service calls are narrow adapters and are not automatic field resupply.
 - Vehicle AMMO service uses Arma's `setVehicleAmmo 1` after validation; compatibility with all modded vehicle ammunition systems must be tested.
+- Coordinated attack phases are tasking gates, not fire-control or suppression automation. SUPPORT is considered ready when it reaches its assigned overwatch destination; this does not prove that it has visual contact with an enemy. Timeouts intentionally release the next element if the preceding element cannot report ready.
 - No PBO compilation or in-game runtime validation has been completed.
 
 ## Requirements
@@ -133,6 +138,19 @@ Approach routing uses `rav_fnc_evaluateApproachRoute` to score a small set of te
 ATTACK/SUPPORT tasking uses `rav_fnc_selectOverwatchPosition` to evaluate a bounded set of terrain-adjusted positions against the hostile last-known coordinate using `checkVisibility`. The result is an approximate observation/overwatch position, not a guarantee that an actual hostile unit is visible or can be engaged.
 
 Metrics for terrain selection, approach sampling, route-cache hits, overwatch candidates, and cache sizes are published in `terrainPositioning` and in the read-only diagnostics result under `counts.terrainPositioningStats`. Run `tests/terrain_positioning_smoke.sqf` and `tests/approach_overwatch_smoke.sqf` in a disposable mission.
+
+## Coordinated attack movement (1.8.0)
+
+ATTACK objectives use a three-phase movement sequence. `SUPPORT_DEPLOYMENT` holds the ASSAULT element at its current position while SUPPORT moves to its assigned overwatch point. When SUPPORT reaches that point, or after a 300-second setup timeout, the phase advances to `ASSAULT_ADVANCE`. RESERVE elements remain at their staging positions during this phase. Once the assault group reaches within 350 m of the selected hostile last-known track (or its assigned standoff destination is reached), the phase advances to `RESERVE_COMMIT`. A 420-second assault timeout provides a fallback if the assault cannot report arrival.
+
+The state is available server-side through:
+
+```sqf
+private _states = missionNamespace getVariable ["rav_attack_movement_states", createHashMap];
+private _state = _states getOrDefault ["OBJ_ALPHA", createHashMap];
+```
+
+The decision record in `rav_tactical_decisions` also contains `movementPhase`, `supportReady`, `supportRequired`, `supportReadyCount`, `supportTimedOut`, `assaultReleased`, `reserveCommitted`, and `movementPhaseReason`. The objective-operation picture publishes the same phase and support/reserve summary. These phases coordinate movement only; they do not represent suppression, fire superiority, confirmed enemy visibility, objective capture, or combat effectiveness.
 
 ## Explicit supply-point services
 
