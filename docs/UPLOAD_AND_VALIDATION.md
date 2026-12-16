@@ -26,11 +26,11 @@ Use Arma 3 Tools Addon Builder. Follow `ADDON_BUILDER_GUIDE.md`. Build each addo
 
 ## Current source milestone
 
-Milestone 0.8 adds a mission-side supply stock ledger and request queue. Milestone 0.7 adds a ground-transport request state machine. Milestone 0.6 adds reserve and reinforcement management. Milestone 0.5 adds contact classification and multi-source fusion. These systems remain early implementations and require in-game calibration.
+Milestones 0.5–1.1 add contact classification/fusion, reserve management, ground transport, supply inventory and delivery, logistics recovery, and on-demand diagnostics. These systems remain early implementations and require in-game calibration.
 
 ## Validation status
 
-This source package has not been built with Addon Builder or tested in Arma 3. Passing the checklist above is required before treating it as usable on a live server.
+The 1.1.1 source package has passed repository-level static checks and ZIP integrity validation, but has not been built with Addon Builder or tested in Arma 3. Passing the checklist above is required before treating it as usable on a live server.
 
 
 ## Reinforcement management tests
@@ -77,3 +77,9 @@ This source package has not been built with Addon Builder or tested in Arma 3. P
 
 ## Milestone 1.1 diagnostics
 Call `[] call rav_fnc_runDiagnostics;` on the server after mission state has been registered. Review the returned `warnings` array or `rav_last_diagnostics` and the server RPT. Diagnostics are read-only and do not certify runtime behaviour.
+
+
+## 1.1.1 packaging corrections
+- Diagnostics is registered in `rav_core` CfgFunctions.
+- Transport and logistics CfgFunctions paths must match their `$PBOPREFIX$` values.
+- Server startup is owned by the CfgFunctions post-init function after function compilation.

@@ -1,3 +1,1 @@
-if (isServer) then {
-    [] call rav_fnc_initServer;
-};
+// CBA XEH post-init is intentionally empty; CfgFunctions postInit owns startup.

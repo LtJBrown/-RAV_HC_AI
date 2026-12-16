@@ -1,4 +1,5 @@
 name = "RAV HC AI";
+version = "1.1.1";
 picture = "";
 logo = "";
 logoOver = "";

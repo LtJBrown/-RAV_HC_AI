@@ -17,6 +17,7 @@ missionNamespace setVariable ["rav_tactical_decisions", _decisions];
 
 private _plan = [_snapshot, _objectives] call rav_fnc_buildPlan;
 private _ordersIssued = [_plan] call rav_fnc_executePlan;
+private _automaticReinforcementRequests = [_objectives, _objectiveAssessments] call rav_fnc_generateReinforcementNeeds;
 private _reinforcementsDispatched = [_snapshot, _objectives, _decisions] call rav_fnc_processReinforcements;
 private _transportChanges = call rav_fnc_processTransport;
 private _supplyRequestsFulfilled = call rav_fnc_processSupplyRequests;
@@ -31,6 +32,7 @@ _state set ["plannedAssignments", count _plan];
 _state set ["ordersIssued", _ordersIssued];
 _state set ["activeIntelContacts", count _contacts];
 _state set ["sensorContactsUpdated", _newSensorContacts];
+_state set ["reinforcementRequestsCreated", _automaticReinforcementRequests];
 _state set ["reinforcementGroupsDispatched", _reinforcementsDispatched];
 _state set ["transportStateChanges", _transportChanges];
 _state set ["supplyRequestsFulfilled", _supplyRequestsFulfilled];

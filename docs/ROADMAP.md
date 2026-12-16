@@ -97,3 +97,22 @@
 - [x] RPT warning output and missionNamespace result record.
 - [ ] Validate diagnostic output against clean and intentionally damaged test missions.
 - [ ] Add automated regression harness after Arma runtime test environment is available.
+
+
+## Milestone 1.1.1 — Code and packaging hardening
+- [x] Register the diagnostics function in CfgFunctions.
+- [x] Correct transport/logistics function paths and logistics PBO prefix.
+- [x] Start server initialization from the post-init function after function compilation.
+- [x] Reconcile README implementation claims with current source limitations.
+- [ ] Compile PBOs with Arma 3 Tools Addon Builder.
+- [ ] Run clean, damaged-state, and dedicated-server regression missions.
+
+## Milestone 1.1.2 — Operational behavior completion (source implemented; runtime validation pending)
+- [x] Generate reinforcement requests from objective threat and friendly force ratio.
+- [x] Deduplicate automatic requests and apply retry cooldown.
+- [x] Dispatch through existing registered reserve lifecycle.
+- [x] Add explicit stock-backed vehicle/group service adapter.
+- [x] Validate side, locality, proximity, target state, and stock before service.
+- [ ] Add automated Arma regression scenarios for automatic request thresholds and cooldown.
+- [ ] Validate service actions on vanilla and modded vehicles in dedicated multiplayer.
+- [ ] Add physical cargo objects and actual vehicle/infantry rearm adapters where supported.

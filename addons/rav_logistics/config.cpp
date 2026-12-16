@@ -14,7 +14,7 @@ class CfgPatches {
 class CfgFunctions {
     class rav {
         class logistics {
-            file = "\\z\\rav\\addons\\logistics\\functions";
+            file = "\z\rav\addons\logistics\functions";
             class registerSupplyPoint {};
             class unregisterSupplyPoint {};
             class addSupplyStock {};
@@ -23,6 +23,7 @@ class CfgFunctions {
             class requestSupplyDelivery {};
             class processSupplyDeliveries {};
             class reconcileSupplyDelivery {};
+            class serviceAtSupplyPoint {};
         };
     };
 };

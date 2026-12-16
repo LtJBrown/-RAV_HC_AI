@@ -19,6 +19,7 @@ class CfgFunctions {
             class unregisterReserve {};
             class requestReinforcements {};
             class processReinforcements {};
+            class generateReinforcementNeeds {};
             class releaseReserve {};
         };
     };

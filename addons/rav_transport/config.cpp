@@ -14,7 +14,7 @@ class CfgPatches {
 class CfgFunctions {
     class rav {
         class transport {
-            file = "\\z\\rav\\addons\\transport\\functions";
+            file = "\z\rav\addons\transport\functions";
             class registerTransport {};
             class unregisterTransport {};
             class requestTransport {};
