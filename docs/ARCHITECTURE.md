@@ -62,3 +62,10 @@ The commander never sends remote commands to a headless client. A group that bec
 - Candidate scoring uses nearby terrain cover objects, relative elevation, road exposure, near-building clearance, preferred-position distance, and role-specific spacing from the last-known hostile track.
 - Results are cached for 30 minutes with a 256-entry cap. Per-cycle evaluation and cache metrics are available in commander state and read-only diagnostics.
 - This is a bounded position heuristic, not LOS analysis, ballistics, or road/path routing.
+
+
+## Approach and overwatch planning (1.6.0)
+- `rav_fnc_evaluateApproachRoute` samples a straight-line corridor (3–6 samples), estimating terrain gradient, water crossings, road exposure, and visibility from up to three side-scoped hostile last-known tracks.
+- The objective-position resolver compares the direct corridor with two lateral endpoint alternatives when direct route risk is high. It uses a bounded endpoint adjustment, not the Arma path planner.
+- `rav_fnc_selectOverwatchPosition` evaluates up to seven candidate preferences for ATTACK/SUPPORT groups, combining terrain score and `checkVisibility` to a ground-height approximation of the selected last-known hostile coordinate.
+- Route and overwatch caches are separately bounded and visible through diagnostics. Both outputs are heuristics; runtime testing is still needed for AI pathability, LOS quality, and server cost.

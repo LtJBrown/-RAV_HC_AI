@@ -33,3 +33,8 @@ Do not test on a live operation server until the complete scenario passes in a d
 ## 1.5.0 terrain-aware position selector smoke test
 
 `tests/terrain_positioning_smoke.sqf` exercises role-specific terrain candidate selection, water/slope limits, bounded candidate counts, result metadata, and cache-hit behavior. Set `rav_test_terrain_position` to a known land location before running. The test does not spawn units or issue waypoints; map suitability and live AI movement still require dedicated-server scenarios.
+
+
+## 1.6.0 approach and overwatch smoke test
+
+`approach_overwatch_smoke.sqf` checks bounded corridor sampling, route-cache behavior, hostile-track limits, overwatch result/fallback metadata, overwatch-cache behavior, and non-negative telemetry. It does not create units or issue waypoints. Visibility is map dependent; final LOS quality and route pathability must be checked in a dedicated Arma mission.

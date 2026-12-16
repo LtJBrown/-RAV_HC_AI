@@ -23,6 +23,8 @@ class CfgFunctions {
             class getGroupKey {};
             class getObjectiveTaskPosition {};
             class selectTacticalPosition {};
+            class evaluateApproachRoute {};
+            class selectOverwatchPosition {};
             class applyTacticalPosture {};
             class clearObjectiveWaypoint {};
             class issueObjectiveWaypoint {};

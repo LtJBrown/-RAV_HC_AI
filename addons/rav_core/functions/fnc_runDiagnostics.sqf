@@ -218,16 +218,30 @@ _counts set ["objectiveOperationPhases", _operationPhases];
 
 private _positioningStats = missionNamespace getVariable ["rav_positioning_cycle_stats", createHashMap];
 private _positionCache = missionNamespace getVariable ["rav_tactical_position_cache", createHashMap];
+private _approachCache = missionNamespace getVariable ["rav_approach_route_cache", createHashMap];
+private _overwatchCache = missionNamespace getVariable ["rav_overwatch_position_cache", createHashMap];
 _counts set ["terrainPositioningStats", _positioningStats];
 _counts set ["terrainPositionCacheEntries", count _positionCache];
+_counts set ["approachRouteCacheEntries", count _approachCache];
+_counts set ["overwatchPositionCacheEntries", count _overwatchCache];
 {
     private _metric = _positioningStats getOrDefault [_x, 0];
     if !(_metric isEqualType 0 && {_metric >= 0}) then {
         _warnings pushBack format ["Terrain-positioning metric %1 has an invalid value.", _x];
     };
-} forEach ["queries", "cacheHits", "candidatesEvaluated", "waterRejected", "slopeRejected", "noSafeCandidate"];
+} forEach [
+    "queries", "cacheHits", "candidatesEvaluated", "waterRejected", "slopeRejected", "noSafeCandidate",
+    "approachQueries", "approachCacheHits", "approachSamples", "approachVisibleSamples", "approachWaterSamples",
+    "overwatchQueries", "overwatchCacheHits", "overwatchCandidatesEvaluated", "overwatchCandidatesVisible", "overwatchNoLOS"
+];
 if (count _positionCache > 256) then {
     _warnings pushBack format ["Terrain-position cache contains %1 entries; expected 256 or fewer.", count _positionCache];
+};
+if (count _approachCache > 256) then {
+    _warnings pushBack format ["Approach-route cache contains %1 entries; expected 256 or fewer.", count _approachCache];
+};
+if (count _overwatchCache > 128) then {
+    _warnings pushBack format ["Overwatch-position cache contains %1 entries; expected 128 or fewer.", count _overwatchCache];
 };
 
 private _result = createHashMapFromArray [

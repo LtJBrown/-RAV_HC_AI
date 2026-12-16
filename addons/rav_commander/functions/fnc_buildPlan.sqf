@@ -91,7 +91,7 @@ private _plan = [];
                     private _slot = 0;
                     while {_slot < _maxGroups && {_slots getOrDefault [str _slot, false]}} do {_slot = _slot + 1};
                     private _taskPosition = if (_slot < _maxGroups) then {
-                        [_objective, _posture, _slot, _decision] call rav_fnc_getObjectiveTaskPosition
+                        [_objective, _posture, _slot, _decision, "", _slot, _groupPos] call rav_fnc_getObjectiveTaskPosition
                     } else {[]};
                     if (count _taskPosition >= 2) then {
                         private _taskDistance = _groupPos distance2D _taskPosition;

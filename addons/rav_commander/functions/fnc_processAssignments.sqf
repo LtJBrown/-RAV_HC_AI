@@ -168,7 +168,8 @@ private _stats = createHashMapFromArray [
                                 _record getOrDefault ["defenseSlot", 0],
                                 _decision,
                                 _record getOrDefault ["operationRole", ""],
-                                _record getOrDefault ["operationRank", 0]
+                                _record getOrDefault ["operationRank", 0],
+                                getPosATL (leader _group)
                             ] call rav_fnc_getObjectiveTaskPosition
                         };
                         if (count _desiredTaskPosition < 2) then {_desiredTaskPosition = +_objectivePosition};

@@ -106,7 +106,8 @@ private _stats = createHashMapFromArray [
                             _record getOrDefault ["defenseSlot", _rank],
                             _decision,
                             _role,
-                            _rank
+                            _rank,
+                            getPosATL (leader _group)
                         ] call rav_fnc_getObjectiveTaskPosition
                     };
                     private _targetMoved = count _newTarget >= 2 && {count _oldTarget >= 2} && {(_oldTarget distance2D _newTarget) > 75};

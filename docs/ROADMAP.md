@@ -185,3 +185,14 @@
 - [ ] Validate candidate quality across flat, mountainous, forested, urban, and coastal terrains.
 - [ ] Measure server cost with 10, 25, and 50 assigned groups on a dedicated server.
 - [ ] Add pathability and line-of-sight checks only after profiling the terrain selector in-game.
+
+
+## Milestone 1.6.0 — Approach and overwatch planning
+- [x] Score sampled approach corridors for terrain gradient, water, road exposure, and known-track visibility.
+- [x] Test two bounded lateral endpoint alternatives when the direct corridor is high-risk.
+- [x] Select terrain-adjusted ATTACK/SUPPORT overwatch candidates using approximate visibility to last-known tracks.
+- [x] Bound route and overwatch caches and expose performance/quality counters to diagnostics.
+- [x] Add a server-side smoke test for route scoring, LOS fallback, and cache behavior.
+- [ ] Validate route pathability and AI movement on flat, forest, urban, mountainous, and coastal maps.
+- [ ] Profile checkVisibility and route scoring at 10, 25, and 50 assigned groups on a dedicated server.
+- [ ] Validate SUPPORT line-of-sight behavior against actual units and building/vegetation LODs in Arma.

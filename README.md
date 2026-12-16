@@ -2,7 +2,7 @@
 
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander framework informed by NR6-HAL.
 
-## Current development status — 1.5.0 terrain-aware tactical positioning
+## Current development status — 1.6.0 approach and overwatch planning
 
 RAV is a modular, server-authoritative AI command framework. This is an active development build, not a complete NR6-HAL replacement and not a production-verified release.
 
@@ -22,6 +22,10 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Role-specific destinations: assault groups stage short of the hostile last-known track, support groups receive lateral support positions, reserves receive staggered staging positions, and reinforcement reserves occupy an inner staging ring.
 - Terrain-aware task-position selection scores a bounded set of nearby land candidates for water exclusion, terrain slope, nearby buildings/trees/bushes/rocks/walls, relative elevation, road exposure, near-building clearance, and role-specific spacing from the last-known hostile track.
 - Cached terrain-position results with a bounded mission cache, per-commander-cycle query metrics, and diagnostic reporting for candidate evaluation/rejection counts.
+- Sampled approach-corridor scoring from each group's current position to candidate objective destinations, using terrain gradient, water crossings, road exposure, and visibility from side-scoped hostile last-known tracks.
+- Bounded lateral route alternatives when a direct approach corridor receives a high risk score; alternatives retain terrain scoring and a distance penalty to avoid arbitrary detours.
+- Dedicated SUPPORT overwatch candidate selection with terrain scoring and approximate `checkVisibility` evaluation against the selected hostile last-known track.
+- Bounded 45-second approach-route cache and 90-second overwatch cache, with hard entry limits and diagnostic counters.
 - Persistent objective-operation picture with UNASSIGNED, DEPLOYING, CONSOLIDATING, ON_STATION, ATTACKING, CONTESTED, and WAIT_LOCALITY phases, including role counts and threat/force-balance trends.
 - Automatic reinforcement requests based on objective threat and local friendly-force ratio; dispatch uses mission-registered reserves only.
 - Existing ground transport registration and passenger movement state machine.
@@ -33,7 +37,7 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Headless-client locality handoff is not implemented. Groups that leave server locality enter `WAIT_LOCALITY`; RAV will not remote-command them.
 - Player-containing groups are excluded from autonomous tasking. A player joining an assigned group causes RAV to release that assignment when safe cleanup is possible.
 - Reconnaissance uses Arma AI target knowledge and last-known positions; it is not a magical sensor.
-- Tactical doctrine is still bounded: terrain-aware positions are local candidate selections, not proven strongpoints or line-of-sight solutions. The selector does not evaluate ballistic arcs, building firing positions, visibility, concealment from a specific enemy, or actual route/path viability. When no role-specific land candidate is found, it retries near the objective centre; mission authors should review objectives placed on water or extreme terrain. SUPPORT is a separate task position, not a fire-support or suppressive-fire command. ATTACK uses last-known contact positions and does not coordinate artillery, CAS, or air assets. No full combined-arms commander or HC handoff is implemented.
+- Tactical doctrine remains bounded. Approach evaluation samples a straight-line corridor; it is not engine pathfinding, road-network routing, or a guarantee that AI can traverse the route. The route-risk visibility model treats hostile last-known contact coordinates as approximate observation points; it does not inspect live hostile positions. SUPPORT selects a candidate with approximate line of sight to the last-known track, but this is not an actual enemy sighting, fire-control solution, suppressive-fire command, or guarantee of weapon effectiveness. Ballistics, optics, weather, firing arcs, building firing positions, artillery, CAS, and air tasking are not implemented. When no suitable candidate is found, RAV falls back to a terrain-adjusted support position and records the no-LOS result. No full combined-arms commander or HC handoff is implemented.
 - Objective-operation phases describe RAV tasking/progress only. They do not infer capture, ownership, or mission completion; mission logic remains responsible for those states.
 - Terrain sampling is bounded to 17 candidates per uncached request and cached for 30 minutes; first-time selection can still add server work when many groups receive new or changed tasks.
 - Reinforcements require mission-registered reserve groups; the system does not spawn new units.
@@ -119,9 +123,13 @@ Operation phases describe RAV's tasking state; they do not replace mission owner
 
 ## Terrain-aware tactical positioning
 
-Terrain selection is performed by `rav_fnc_selectTacticalPosition` and is automatically used by the coordinated objective-position resolver. The selector considers nearby land candidates, local slope, terrain cover objects, relative elevation, and road exposure. It deliberately returns an approximate waypoint destination and does not promise a viable route, line of sight, concealment, or firing position.
+Terrain selection is performed by `rav_fnc_selectTacticalPosition` and is automatically used by the coordinated objective-position resolver. The selector considers nearby land candidates, local slope, terrain cover objects, relative elevation, and road exposure.
 
-Terrain-positioning metrics are included in the server core state under `terrainPositioning` and in the read-only diagnostics result under `counts.terrainPositioningStats`. Run `[] execVM "tests\terrain_positioning_smoke.sqf";` in a disposable mission to validate the selector on the current map.
+Approach routing uses `rav_fnc_evaluateApproachRoute` to score a small set of terrain samples between a group's current position and candidate destination. If the direct corridor is high-risk, the resolver tests two lateral endpoint alternatives. This does not call the Arma path planner and does not guarantee AI pathability.
+
+ATTACK/SUPPORT tasking uses `rav_fnc_selectOverwatchPosition` to evaluate a bounded set of terrain-adjusted positions against the hostile last-known coordinate using `checkVisibility`. The result is an approximate observation/overwatch position, not a guarantee that an actual hostile unit is visible or can be engaged.
+
+Metrics for terrain selection, approach sampling, route-cache hits, overwatch candidates, and cache sizes are published in `terrainPositioning` and in the read-only diagnostics result under `counts.terrainPositioningStats`. Run `tests/terrain_positioning_smoke.sqf` and `tests/approach_overwatch_smoke.sqf` in a disposable mission.
 
 ## Explicit supply-point services
 

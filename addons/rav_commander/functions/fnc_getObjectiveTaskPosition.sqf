@@ -1,16 +1,15 @@
 /*
     Resolves a terrain-aware tactical destination for one group/objective assignment.
 
-    The geometry from coordinated operations defines the preferred task position.
-    rav_fnc_selectTacticalPosition then scores nearby land candidates for water,
-    slope, terrain cover, relative elevation, road exposure, and role-specific
-    spacing from known hostile last-seen positions.
+    1.5.0 selects locally suitable terrain. 1.6.0 also scores the sampled
+    approach corridor from the group's current position and uses a dedicated
+    approximate-LOS overwatch selector for ATTACK/SUPPORT elements.
 
-    Attack planning continues to use last-known intelligence tracks only.
-    The selector does not inspect live hostile entities or claim path/LOS safety.
+    The approach evaluator uses only side-scoped last-known intelligence. It
+    is not engine pathfinding and does not inspect live hostile positions.
 
-    [_objective, _posture, _slotIndex, _decision, _operationRole, _roleRank]
-        call rav_fnc_getObjectiveTaskPosition
+    [_objective, _posture, _slotIndex, _decision, _operationRole, _roleRank,
+     _groupCurrentPosition] call rav_fnc_getObjectiveTaskPosition
 */
 if (!isServer) exitWith {[]};
 params [
@@ -19,7 +18,8 @@ params [
     ["_slotIndex", 0, [0]],
     ["_decision", createHashMap, [createHashMap]],
     ["_operationRole", "", [""]],
-    ["_roleRank", 0, [0]]
+    ["_roleRank", 0, [0]],
+    ["_startPosition", [], [[]]]
 ];
 
 private _centre = _objective getOrDefault ["position", []];
@@ -27,16 +27,67 @@ if (count _centre < 2) exitWith {[]};
 private _centre3D = +_centre;
 if (count _centre3D < 3) then {_centre3D pushBack 0};
 private _threat = _decision getOrDefault ["attackTargetPosition", []];
+private _side = _objective getOrDefault ["side", sideUnknown];
+private _contacts = missionNamespace getVariable ["rav_intel_contacts", []];
+private _start = +_startPosition;
 
 private _selectPosition = {
     params ["_preferred", "_postureName", "_roleName", "_threatPosition", "_radius"];
     private _selection = [_preferred, _postureName, _roleName, _threatPosition, _radius] call rav_fnc_selectTacticalPosition;
     private _position = _selection getOrDefault ["position", []];
     if (count _position < 2 && {(_preferred distance2D _centre3D) > 1}) then {
-        // If the role's preferred ring/offset is water or too steep, try a safe
-        // position near the objective before allowing the outer lifecycle fallback.
+        // If a role-specific ring/offset is water or too steep, retry near the
+        // objective before the assignment lifecycle applies its final fallback.
         private _centreSelection = [_centre3D, "HOLD", "GARRISON", [], 90] call rav_fnc_selectTacticalPosition;
         _position = _centreSelection getOrDefault ["position", []];
+        _selection = _centreSelection;
+    };
+
+    // Evaluate a small number of lateral endpoint alternatives only when the
+    // direct corridor is measurably exposed or obstructed by sampled terrain.
+    if (count _position >= 2 && {count _start >= 2} && {(_start distance2D _position) > 100}) then {
+        private _bestPosition = +_position;
+        private _bestSelection = _selection;
+        private _bestRoute = [_start, _position, _side, _roleName, _contacts] call rav_fnc_evaluateApproachRoute;
+        private _bestCost = (_bestRoute getOrDefault ["score", 0]) + ((_position distance2D _preferred) * 0.035) - ((_selection getOrDefault ["score", 0]) * 0.06);
+
+        if ((_bestRoute getOrDefault ["score", 0]) >= 7) then {
+            private _dx = (_position select 0) - (_start select 0);
+            private _dy = (_position select 1) - (_start select 1);
+            private _length = sqrt ((_dx * _dx) + (_dy * _dy));
+            if (_length > 1) then {
+                private _perpendicular = [-(_dy / _length), _dx / _length];
+                {
+                    private _detourPreferred = [
+                        (_position select 0) + ((_perpendicular select 0) * 65 * _x),
+                        (_position select 1) + ((_perpendicular select 1) * 65 * _x),
+                        _position select 2
+                    ];
+                    private _detourSelection = [_detourPreferred, _postureName, _roleName, _threatPosition, 35] call rav_fnc_selectTacticalPosition;
+                    private _detourPosition = _detourSelection getOrDefault ["position", []];
+                    if (count _detourPosition >= 2 && {(_detourPosition distance2D _position) >= 25}) then {
+                        private _detourRoute = [_start, _detourPosition, _side, _roleName, _contacts] call rav_fnc_evaluateApproachRoute;
+                        private _detourCost = (_detourRoute getOrDefault ["score", 1e6]) + ((_detourPosition distance2D _preferred) * 0.035) - ((_detourSelection getOrDefault ["score", 0]) * 0.06);
+                        if (_detourCost < _bestCost) then {
+                            _bestCost = _detourCost;
+                            _bestPosition = +_detourPosition;
+                            _bestSelection = _detourSelection;
+                            _bestRoute = _detourRoute;
+                        };
+                    };
+                } forEach [-1, 1];
+            };
+        };
+        _position = _bestPosition;
+        missionNamespace setVariable ["rav_last_approach_selection", createHashMapFromArray [
+            ["role", _roleName],
+            ["position", +_position],
+            ["riskScore", _bestRoute getOrDefault ["score", 0]],
+            ["directRouteSamples", _bestRoute getOrDefault ["sampleCount", 0]],
+            ["visibleSamples", _bestRoute getOrDefault ["visibleSamples", 0]],
+            ["waterSamples", _bestRoute getOrDefault ["waterSamples", 0]],
+            ["updatedAt", diag_tickTime]
+        ]];
     };
     _position
 };
@@ -54,15 +105,29 @@ if (_posture isEqualTo "ATTACK") exitWith {
         private _dx = (_target3D select 0) - (_centre3D select 0);
         private _dy = (_target3D select 1) - (_centre3D select 1);
         private _length = sqrt ((_dx * _dx) + (_dy * _dy));
-        if (_length < 1) exitWith {[_target3D, "ATTACK", "SUPPORT", _target3D, 80] call _selectPosition};
-        private _side = if ((floor _roleRank) mod 2 isEqualTo 0) then {1} else {-1};
-        private _offset = 180 * _side;
-        private _support = [
-            (_target3D select 0) - ((_dy / _length) * _offset),
-            (_target3D select 1) + ((_dx / _length) * _offset),
-            _target3D select 2
-        ];
-        [_support, "ATTACK", "SUPPORT", _target3D, 85] call _selectPosition
+        private _sideOffset = if ((floor _roleRank) mod 2 isEqualTo 0) then {1} else {-1};
+        private _preferredSupport = if (_length < 1) then {+_target3D} else {
+            [
+                (_target3D select 0) - ((_dy / _length) * 180 * _sideOffset),
+                (_target3D select 1) + ((_dx / _length) * 180 * _sideOffset),
+                _target3D select 2
+            ]
+        };
+        private _overwatch = [
+            _preferredSupport,
+            _centre3D,
+            _target3D,
+            _roleRank,
+            _start,
+            _side,
+            _contacts
+        ] call rav_fnc_selectOverwatchPosition;
+        private _overwatchPosition = _overwatch getOrDefault ["position", []];
+        if (count _overwatchPosition >= 2) then {
+            _overwatchPosition
+        } else {
+            [_preferredSupport, "ATTACK", "SUPPORT", _target3D, 85] call _selectPosition
+        }
     } else {
         if (_operationRole isEqualTo "RESERVE") then {
             private _dx = (_target3D select 0) - (_centre3D select 0);
@@ -75,15 +140,14 @@ if (_posture isEqualTo "ATTACK") exitWith {
             ];
             if (_length > 1) then {
                 private _reserveRank = ((floor _roleRank) - 1) max 1;
-                private _side = if ((_reserveRank mod 2) isEqualTo 1) then {1} else {-1};
+                private _sideOffset = if ((_reserveRank mod 2) isEqualTo 1) then {1} else {-1};
                 private _lateral = (65 * (1 + floor ((_reserveRank - 1) / 2))) min 195;
-                _midpoint set [0, (_midpoint select 0) - ((_dy / _length) * _lateral * _side)];
-                _midpoint set [1, (_midpoint select 1) + ((_dx / _length) * _lateral * _side)];
+                _midpoint set [0, (_midpoint select 0) - ((_dy / _length) * _lateral * _sideOffset)];
+                _midpoint set [1, (_midpoint select 1) + ((_dx / _length) * _lateral * _sideOffset)];
             };
             [_midpoint, "ATTACK", "RESERVE", _target3D, 75] call _selectPosition
         } else {
-            // ASSAULT elements stage short of the last-known position rather than
-            // receiving a waypoint exactly on top of the reported enemy location.
+            // ASSAULT elements stage short of the hostile last-known position.
             private _dx = (_target3D select 0) - (_centre3D select 0);
             private _dy = (_target3D select 1) - (_centre3D select 1);
             private _length = sqrt ((_dx * _dx) + (_dy * _dy));

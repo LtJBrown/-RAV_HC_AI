@@ -157,3 +157,14 @@ Capture the group waypoint list, `rav_commander_assignments`, diagnostics HashMa
 10. Profile server FPS and commander-cycle duration with 10, 25, and 50 assigned groups on a dedicated server; compare cold-cache and warm-cache cycles.
 
 The smoke test validates selector contracts and basic map constraints only. Candidate quality, cover usefulness, AI pathing, and performance still require live Arma testing on multiple terrains.
+
+
+## Milestone 1.6.0 approach/overwatch regression
+1. Run `tests/approach_overwatch_smoke.sqf` on a known land position; confirm route evaluation returns a valid result and uses 3–6 samples.
+2. Repeat an identical route query and confirm the 45-second route cache increments its hit counter.
+3. Add a side-scoped high-confidence last-known hostile contact near the route; confirm no more than three contacts are evaluated and visible-sample telemetry remains non-negative.
+4. Run overwatch selection with a valid objective and last-known track; confirm it returns a candidate or terrain fallback and records whether approximate LOS was found.
+5. Repeat the same overwatch query with unchanged start/target/intelligence state; confirm the 90-second cache hit increments.
+6. Inspect all candidate positions on flat, wooded, urban, mountainous, and coastal terrain. Record LOS values and compare against actual AI visibility without treating the last-known track as a live hostile entity.
+7. Use a blocked route, water crossing, and steep slope scenario. Confirm lateral endpoint alternatives are selected only when their combined score is lower; verify RAV does not claim that sampled corridors are actual engine paths.
+8. Profile server cycle time with 10, 25, and 50 assigned groups, including maps with dense vegetation and urban objects. Check route/overwatch cache sizes and `rav_last_diagnostics` for warnings.

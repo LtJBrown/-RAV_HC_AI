@@ -1,4 +1,4 @@
-# Tactical doctrine — RAV 1.3.0–1.5.0
+# Tactical doctrine — RAV 1.3.0–1.6.0
 
 RAV 1.3.0 turns objective posture recommendations into bounded movement and group-setting behavior. It remains a tactical task layer, not a full combined-arms command simulation.
 
@@ -73,3 +73,14 @@ Assignments at the same objective are ranked deterministically by current living
 | HOLD | GARRISON | Preserves the group's current assigned position. |
 
 These are movement/tasking roles, not combat behavior scripts. SUPPORT does not order suppressive fire; RESERVE does not guarantee a safe rally point; geometric positions are not checked for cover, line of sight, slope, or road access. All waypoint commands remain server-local.
+
+
+## Approach corridors and overwatch positions (1.6.0)
+
+`rav_fnc_evaluateApproachRoute` samples three to six points along a straight line between the group's current position and a candidate destination. It scores water crossings, elevation change between samples, road exposure, and approximate visibility from up to three relevant hostile last-known tracks. The selected last-known coordinate is used only as an estimated observation origin; no live hostile unit position is read.
+
+When the direct corridor score reaches the configured risk threshold, the task-position resolver evaluates two lateral endpoint alternatives using the existing terrain selector. The alternate must reduce the combined route/offset/terrain cost to be selected. This is a short local endpoint adjustment, not a detour path or navmesh solution. AI pathability remains an in-game validation requirement.
+
+ATTACK/SUPPORT groups use `rav_fnc_selectOverwatchPosition`. It tests a preferred support location and six positions on a bounded arc between the objective and hostile last-known track. Each candidate is terrain-adjusted and scored using `checkVisibility`, nearby cover, slope, range to the track, distance from the preferred support location, and sampled approach risk. If no candidate exceeds the visibility threshold, RAV keeps the best terrain-adjusted fallback and records `NO_CLEAR_LAST_KNOWN_LINE_OF_SIGHT`.
+
+The LOS check is only against a ground-height approximation of the last-known track. It is not proof of actual enemy occupancy, visibility through optics, ballistic clearance, suppression, or engagement capability. Cache sizes are limited to 256 route results and 128 overwatch results; route results expire after 45 seconds and overwatch results after 90 seconds.
