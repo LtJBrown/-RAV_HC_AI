@@ -14,9 +14,7 @@ class CfgPatches {
 class CfgFunctions {
     class rav {
         class core {
-            file = "\z\rav\addons\core\functions";
-            class preInit { preInit = 1; };
-            class postInit { postInit = 1; };
+            file = "\\z\\rav\\addons\\core\\functions";
             class initServer {};
             class serverLoop {};
             class collectSnapshot {};
@@ -25,14 +23,5 @@ class CfgFunctions {
     };
 };
 
-class CfgRemoteExec {
-    class Functions {
-        mode = 1;
-        jip = 0;
-        class rav_fnc_requestStatus { allowedTargets = 1; };
-    };
-    class Commands {
-        mode = 0;
-        jip = 0;
-    };
-};
+// Remote-execution policy is intentionally not defined by this addon.
+// Mission authors retain control of their mission-wide CfgRemoteExec whitelist.
