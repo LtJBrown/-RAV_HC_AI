@@ -21,6 +21,7 @@ class CfgFunctions {
             class serverLoop {};
             class collectSnapshot {};
             class log {};
+            class runDiagnostics {};
         };
     };
 };

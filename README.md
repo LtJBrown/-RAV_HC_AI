@@ -1,10 +1,10 @@
 # RAV_HC_AI
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander modernization project informed by NR6-HAL.
 
-## Current status — 0.9.0 physical supply delivery development build
+## Current status — 1.1.0 system diagnostics development build
 
 Included systems:
-- Server-side core initialization and a bounded strategic scheduler.
+- Server-side core initialization, bounded strategic scheduler, and on-demand state diagnostics.
 - Mission objective registration and removal.
 - Friendly force assessment.
 - Objective assignment using priority, distance, and capacity limits.
@@ -60,6 +60,7 @@ The source tree and addon registration have been reviewed for expected file plac
 - Supply point stock ledgers and prioritized supply requests.
 - Physical supply convoy tasking between registered supply points.
 - Failed-delivery inventory reconciliation with explicit refund or write-off decisions.
+- On-demand integrity diagnostics for objectives, reserves, transport assets, supply stock, and delivery records.
 - Queued AI group transport requests with pickup and destination positions.
 - Server-side transport phases for pickup, boarding, transit, and disembarkation.
 - Manual transport asset release with an onboard-passenger safety check.
@@ -74,9 +75,12 @@ Transport is ground-vehicle focused and uses existing registered assets. It does
 
 Failed deliveries that still hold reserved stock require an explicit server-side decision. Use `rav_fnc_reconcileSupplyDelivery` with `RETURN_TO_SOURCE` to refund the original active source point, or `MARK_LOST` to write off the reserved stock. Review `docs/LOGISTICS_RECOVERY.md` before using this in a live mission.
 
+## Diagnostics
+Run `[] call rav_fnc_runDiagnostics;` on the server to inspect registered mission state. See `docs/DIAGNOSTICS.md`. The check is read-only and does not replace in-game testing.
+
 ## Next development priorities
-1. Validate supply convoy movement and inventory transfer in dedicated-server missions.
-2. Add physical cargo loading and vehicle service adapters.
-3. Add route safety, threat-aware LZ selection, and automatic recovery.
-4. Add headless-client locality handoff.
-5. Build NR6-HAL mission/module compatibility adapters.
+1. Compile every addon with Arma 3 Tools Addon Builder and resolve config/script errors.
+2. Run singleplayer, hosted multiplayer, and dedicated-server regression missions.
+3. Validate supply convoy movement, inventory transfer, and recovery.
+4. Add physical cargo loading and vehicle service adapters.
+5. Add headless-client locality handoff and NR6-HAL mission/module compatibility adapters.

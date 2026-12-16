@@ -73,3 +73,7 @@ This source package has not been built with Addon Builder or tested in Arma 3. P
 - Verify insufficient stock and unavailable assets remain queued with the correct waiting state.
 - Verify wrong-side points/assets, non-local vehicles/crews, destroyed vehicles, expiry, and locality loss fail safely.
 - Inspect the RPT and verify no script/config errors during repeated commander cycles.
+
+
+## Milestone 1.1 diagnostics
+Call `[] call rav_fnc_runDiagnostics;` on the server after mission state has been registered. Review the returned `warnings` array or `rav_last_diagnostics` and the server RPT. Diagnostics are read-only and do not certify runtime behaviour.

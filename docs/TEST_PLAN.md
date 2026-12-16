@@ -72,3 +72,15 @@ Capture server FPS, HC FPS, scheduler cycle duration, time spent in terrain samp
 7. Expire a `TO_SOURCE` delivery after the source point is removed; confirm it becomes `FAILED` with the reservation retained for manual reconciliation.
 8. Confirm recovery only releases the transport asset if its recorded `requestId` still matches the delivery ID.
 9. Confirm a destroyed/non-local transport asset is marked `LOST`, never `AVAILABLE`.
+
+
+## Milestone 1.1 diagnostics tests
+- Run diagnostics with no registered mission records; expect zero warnings.
+- Register valid objectives, reserves, transport assets, supply points, and deliveries; verify counts.
+- Create an objective without a valid ID/position and verify a warning.
+- Register a null/deleted reserve group or non-local available reserve and verify a warning where the record can be constructed in a test harness.
+- Register an available transport asset with a destroyed or non-local vehicle and verify a warning.
+- Corrupt a supply stock category with a negative or non-numeric value and verify a warning.
+- Create a FAILED delivery with stockReserved=true and verify explicit reconciliation warning.
+- Confirm the diagnostic function does not mutate any mission state records.
+- Confirm the returned HashMap is stored in `rav_last_diagnostics` and warnings appear in the server RPT.

@@ -89,3 +89,11 @@
 - [ ] Validate failure/recovery paths and inventory accounting in Arma.
 - [ ] Validate all addon load-order combinations with Addon Builder.
 - [ ] Add physical cargo objects and vehicle service adapters in a later milestone.
+
+
+## Milestone 1.1 — System diagnostics (source implemented; runtime validation pending)
+- [x] On-demand server-side state integrity audit.
+- [x] Objective, reserve, transport, supply-point, and delivery checks.
+- [x] RPT warning output and missionNamespace result record.
+- [ ] Validate diagnostic output against clean and intentionally damaged test missions.
+- [ ] Add automated regression harness after Arma runtime test environment is available.
