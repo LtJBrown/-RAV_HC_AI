@@ -93,6 +93,8 @@ Call `[] call rav_fnc_runDiagnostics;` on the server after mission state has bee
 - Review `OBJECTIVE_ASSIGNMENT_LIFECYCLE.md` and run the 1.2 regression cases before live deployment.
 
 
-## 1.2.1 source status
+## 1.3.0 source status
 
-The 1.2.1 package is a local development build based on the audited 1.1.2 GitHub main commit plus the local 1.2.0/1.2.1 objective assignment lifecycle implementation. It has not been pushed to the remote repository. Upload the complete extracted project tree from the ZIP to the repository's `main` branch, replacing existing project files while preserving the repository metadata. Review the diff before committing.
+The 1.3.0 package was built from the live GitHub `main` source at commit `c56ff026ded7b3e8e04eb32347422da6c13b1e49`, which includes the uploaded 1.2.1 objective assignment lifecycle. The 1.3.0 tactical command behavior changes are a local development package and have not been pushed to GitHub. Review the full tree diff before replacing the repository contents.
+
+Static checks and ZIP integrity checks are not substitutes for PBO compilation or runtime regression. Follow the Addon Builder and test-plan procedures before using the build on an operation server.

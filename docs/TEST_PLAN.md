@@ -116,3 +116,16 @@ Record server/client RPT files and inspect waypoint lists before and after each 
 8. Run diagnostics during ACTIVE, ARRIVED, WAIT_LOCALITY, RELEASE_PENDING, and CANCEL_PENDING states. Confirm counts and warnings reflect the actual state.
 
 Capture the group waypoint list, `rav_commander_assignments`, diagnostics HashMap, and RPT output for each case.
+
+
+## Milestone 1.3.0 tactical doctrine regression
+
+1. Register an objective with `maxGroups` 4 and a defensive radius of 200 m. Assign four eligible groups and confirm the four defensive task positions are distinct and outside water where possible.
+2. Introduce a hostile contact with confidence at least 0.30 and force the objective assessment into DEFEND, REINFORCE, ATTACK, and HOLD cases. Record the selected posture and reason for each case.
+3. Confirm ATTACK waypoint position matches the selected last-known hostile track and never reads the hostile entity's live position for planning.
+4. Change an existing objective from DEFEND to ATTACK and then HOLD while the group is already near its current target. Confirm the waypoint settings are refreshed even when the destination shift is under 50 m.
+5. Move an attack track more than 50 m. Confirm RAV does not retarget repeatedly before the 120-second debounce, then updates the waypoint after the debounce expires.
+6. Move the objective more than 150 m while in DEFEND or REINFORCE. Confirm the defensive slot/centre route is recalculated without changing the group's stable slot.
+7. Release or cancel assignments in each posture. Confirm original behavior, combat mode, speed mode, and formation are restored, and only the RAV-tagged waypoint is deleted.
+8. Confirm player-containing groups and non-server-local groups are never posture-commanded. Verify locality recovery resumes the current tactical task safely.
+9. Run `[] execVM "tests\tactical_doctrine_smoke.sqf";` in a disposable mission and inspect `rav_test_tactical_doctrine_result` plus the server RPT.

@@ -38,3 +38,12 @@ The `rav_compat` addon will map legacy mission-facing module classes, variables 
 `rav_commander_assignments` is a missionNamespace HashMap keyed by stable RAV group keys. Records retain the group, side, objective ID, target position, state, owned waypoint index, progress timestamp, distance baseline, retry count, and terminal reason/timestamp. ACTIVE, ARRIVED, and WAIT_LOCALITY assignments reserve objective capacity. ARRIVED groups remain assigned as local garrisons until released or invalidated.
 
 The commander never sends remote commands to a headless client. A group that becomes non-local enters WAIT_LOCALITY and retains its reservation. Assignment processing resumes if the group returns to server locality.
+
+
+## Tactical posture execution (1.3.0 source)
+- Objective assessment selects the strongest confidence-weighted last-known hostile contact track within the objective threat radius.
+- Decision thresholds select DEFEND, REINFORCE, ATTACK, or HOLD using estimated local force ratio and track confidence.
+- DEFEND uses distinct ring slots; REINFORCE uses the objective centre; ATTACK uses the selected contact's last-known position; HOLD preserves an existing assignment position.
+- Posture application changes group behavior, combat mode, speed, and formation. Original settings are retained and restored when cleanup is safe.
+- The commander retasks existing assignments on posture/target changes; attack-track retargeting is debounced to avoid excessive route churn.
+- These behaviors are geometric/coarse and require Arma runtime calibration.

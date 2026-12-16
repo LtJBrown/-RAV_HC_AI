@@ -2,20 +2,22 @@
 
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander framework informed by NR6-HAL.
 
-## Current development status — 1.2.1 objective lifecycle hardening
+## Current development status — 1.3.0 tactical command behaviors
 
 RAV is a modular, server-authoritative AI command framework. This is an active development build, not a complete NR6-HAL replacement and not a production-verified release.
 
 ### Implemented source systems
 - Server-side initialization, bounded strategic scheduler, logging, read-only diagnostics, and group snapshots.
-- Objective registration/removal with priority, group capacity, assignment range, and configurable arrival radius.
+- Objective registration/removal with priority, group capacity, assignment range, configurable arrival radius, and configurable defensive-ring radius.
 - Stable mission-local group keys and persistent objective-assignment records.
 - Objective planning that reserves capacity across commander cycles and avoids repeatedly reassigning groups that already have a task.
 - Task lifecycle verification: arrival, objective removal, objective movement, player takeover, group loss, and locality loss/return.
 - RAV-owned waypoint integrity: restores a missing RAV waypoint, prevents duplicate tagged waypoints, and removes only RAV-tagged MOVE waypoints during cleanup.
 - Stuck-route detection with two bounded waypoint retries, combat deferral, terminal failure state, and retry cooldown.
 - Mission-script API for manually releasing a group's RAV objective assignment.
-- Friendly force snapshots, contact reporting, AI-observed reconnaissance, contact classification/fusion/expiry, and conservative tactical posture recommendations.
+- Friendly force snapshots, contact reporting, AI-observed reconnaissance, contact classification/fusion/expiry, and confidence-weighted objective threat assessment with a selected last-known attack track.
+- Actionable DEFEND / REINFORCE / ATTACK / HOLD doctrine: defenders occupy separated ring positions, reinforcements concentrate at the objective, attacks move toward a confidence-weighted last-known hostile track, and hold tasks preserve their current position. Existing assignments are posture-updated and retasked with a 120-second attack-track retarget debounce.
+- Group-level tactical settings (behavior, combat mode, speed, and formation) are applied per posture and restored when an assignment is released or cancelled.
 - Automatic reinforcement requests based on objective threat and local friendly-force ratio; dispatch uses mission-registered reserves only.
 - Existing ground transport registration and passenger movement state machine.
 - Supply point stock ledgers, prioritized stock requests, ground supply-delivery tasking, failed-delivery reconciliation, and explicit stock-backed service calls.
@@ -26,7 +28,7 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Headless-client locality handoff is not implemented. Groups that leave server locality enter `WAIT_LOCALITY`; RAV will not remote-command them.
 - Player-containing groups are excluded from autonomous tasking. A player joining an assigned group causes RAV to release that assignment when safe cleanup is possible.
 - Reconnaissance uses Arma AI target knowledge and last-known positions; it is not a magical sensor.
-- Tactical postures influence scoring and task selection but do not yet implement complete combat doctrine, artillery control, air tasking, or combined-arms coordination.
+- Tactical doctrine is still bounded: DEFEND positions are geometric offsets rather than terrain-aware strongpoints; ATTACK uses last-known contact positions and does not coordinate fire support, flanking, artillery, or air assets. No combined-arms commander or HC handoff is implemented.
 - Reinforcements require mission-registered reserve groups; the system does not spawn new units.
 - Transport uses existing registered ground vehicles and crews. It does not spawn vehicles, teleport passengers, perform air transport, or guarantee route/path success.
 - Supply deliveries currently track inventory movement between supply points; they do not create physical cargo objects. Explicit service calls are narrow adapters and are not automatic field resupply.
@@ -64,11 +66,12 @@ Load RAV_HC_AI and CBA_A3 on the dedicated server and clients. CBA_A3 must load 
     75,      // priority: 0-100
     2,       // maximum assigned groups
     10000,   // maximum assignment range in metres
-    125      // arrival radius in metres
+    125,     // arrival radius in metres
+    200      // defensive ring radius in metres
 ] call rav_fnc_registerObjective;
 ```
 
-Existing missions using the original six arguments remain compatible; the seventh arrival-radius argument is optional and defaults to 100 metres.
+Existing six-argument objective calls remain compatible. The seventh argument sets arrival radius (25–500 m, default 100 m); the eighth sets defensive-ring radius (50–600 m, default 150 m).
 
 Remove an objective with:
 

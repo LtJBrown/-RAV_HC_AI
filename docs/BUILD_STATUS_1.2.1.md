@@ -26,3 +26,6 @@
 - Singleplayer, hosted multiplayer, dedicated-server, or headless-client runtime tests.
 
 This is a source development build, not a compiled or runtime-verified release.
+
+## Subsequent repository check
+A later live GitHub check on 2026-12-16 confirmed the 1.2.1 lifecycle source had been uploaded to `main` (commit `c56ff026ded7b3e8e04eb32347422da6c13b1e49`). The 1.3.0 development pass is built from that newer live source state.

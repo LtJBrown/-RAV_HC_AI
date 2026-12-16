@@ -41,11 +41,13 @@ Each created waypoint is named `RAV_HC_AI_OBJECTIVE`. Cleanup uses the reserved 
 
 ## Mission API
 
-Register an objective with the original six arguments, or use a seventh optional arrival radius:
+Register an objective with the original six arguments, then optionally specify arrival radius and defensive-ring radius:
 
 ```sqf
-["OBJ_ALPHA", west, getMarkerPos "obj_alpha", 75, 2, 10000, 125] call rav_fnc_registerObjective;
+["OBJ_ALPHA", west, getMarkerPos "obj_alpha", 75, 2, 10000, 125, 200] call rav_fnc_registerObjective;
 ```
+
+The seventh argument is the 25–500 m arrival radius (default 100 m); the eighth is the 50–600 m defensive-ring radius (default 150 m). Existing six-argument registrations remain compatible. See `TACTICAL_DOCTRINE.md` for how each posture affects task positions.
 
 Release one group's assignment:
 

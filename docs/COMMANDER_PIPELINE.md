@@ -58,9 +58,9 @@ Remove an objective with:
 
 ## Current limitations
 
-- This is an objective task allocator with lifecycle recovery, not a complete tactical commander.
+- Tactical doctrine now drives bounded group movement and posture settings, but this is not a complete combined-arms commander.
 - Objective ownership and validity are supplied by the mission; RAV does not capture or validate objectives.
-- Scoring uses objective priority, tactical urgency, distance, and assignment fill ratio. Terrain, supply availability, and a detailed combat-power model are not included.
+- Planning uses objective priority, tactical urgency, distance, assignment fill ratio, and posture-specific task positions. Terrain analysis, supply-aware planning, and a detailed combat-power model are not included.
 - The implementation has not been packaged with Addon Builder or tested in Arma 3. Validate on a disposable test mission before using it in a live operation.
 
 ## Suggested test
@@ -70,7 +70,7 @@ Create two opposing AI groups and two markers. Register one objective for each s
 
 ## Assignment lifecycle API
 
-The sixth objective argument remains maximum assignment distance. A seventh optional argument sets the arrival radius (25–500 m, default 100 m). Existing six-argument mission calls remain compatible.
+The sixth objective argument remains maximum assignment distance. The seventh optional argument sets arrival radius (25–500 m, default 100 m). The eighth optional argument sets the defensive-ring radius (50–600 m, default 150 m). Existing six- and seven-argument mission calls remain compatible.
 
 ```sqf
 ["OBJ_ALPHA", west, getMarkerPos "obj_alpha", 75, 2, 10000, 125] call rav_fnc_registerObjective;
@@ -78,3 +78,5 @@ The sixth objective argument remains maximum assignment distance. A seventh opti
 ```
 
 Run `[] call rav_fnc_runDiagnostics;` to review counts of active, arrived, locality-waiting, and failed objective assignments.
+
+See `TACTICAL_DOCTRINE.md` for posture thresholds, defensive-ring geometry, retasking behavior, and limitations.

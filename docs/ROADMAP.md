@@ -142,3 +142,17 @@
 - [x] Retain objective capacity while cancellation cleanup is waiting for locality.
 - [x] Expand diagnostics for duplicate objectives, assignment identity, active waypoint integrity, and pending lifecycle states.
 - [ ] Validate waypoint deletion/movement, locality changes, and failure cleanup in Arma.
+
+
+## Milestone 1.3.0 — Tactical command behaviors (source implemented; runtime validation pending)
+- [x] Select a confidence-weighted last-known hostile attack track per objective.
+- [x] Use local force ratio and target confidence to choose DEFEND / REINFORCE / ATTACK / HOLD.
+- [x] Assign separate defensive-ring positions to groups covering the same objective.
+- [x] Send ATTACK assignments toward a usable last-known hostile track.
+- [x] Apply posture-specific group behavior, combat mode, speed, and formation.
+- [x] Re-evaluate and update existing assignments when posture changes.
+- [x] Debounce repeated attack-track retasking and preserve HOLD positions.
+- [x] Restore original group settings when assignments are safely released or cancelled.
+- [x] Add optional defensive-ring radius to objective registration.
+- [ ] Calibrate force-ratio thresholds and ring placement in Arma singleplayer and dedicated multiplayer.
+- [ ] Add terrain-aware defensive position selection and combined-arms coordination.

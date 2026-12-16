@@ -19,3 +19,7 @@ Place reproducible Arma 3 test missions and expected results here. Each issue re
 7. Review the server RPT and confirm no script errors or unintended waypoint retention.
 
 Do not test on a live operation server until the complete scenario passes in a disposable dedicated-server mission.
+
+## 1.3.0 tactical doctrine smoke test
+
+`tests/tactical_doctrine_smoke.sqf` can be executed from a disposable mission on the server. It exercises posture thresholds, defensive-ring destination separation, attack-track destination selection, objective contact selection, and (when `rav_test_group` is supplied) posture apply/restore. It does not spawn groups and does not replace the full multiplayer scenarios in `docs/TEST_PLAN.md`.
