@@ -1,9 +1,0 @@
-name = "RAV HC AI";
-picture = "";
-logo = "";
-logoOver = "";
-tooltip = "RAV High Command AI";
-tooltipOwned = "RAV High Command AI";
-overview = "A compatibility-first modernization framework for NR6-HAL-style AI command systems.";
-author = "RAV HC AI Development";
-overviewPicture = "";
