@@ -49,6 +49,8 @@ The core currently starts its commander loop on the server. Mission authors reta
 The source tree and addon registration have been reviewed for expected file placement. No PBO build, Arma startup test, dedicated-server test, or mission regression test has been completed. Do not treat this package as a production-ready release.
 
 - Registered reserve pools with role tags and priority.
+- Mission-defined supply points with side-owned AMMO, FUEL, REPAIR, and MEDICAL stock.
+- Prioritized, expiring supply requests with atomic inventory fulfillment.
 - Queued, expiring reinforcement requests.
 - Side- and role-compatible reserve selection and dispatch.
 - Explicit reserve release and lifecycle tracking.

@@ -48,10 +48,13 @@
 - [ ] Add threat-aware route and landing-zone selection.
 - [ ] Add air transport and headless-client locality handoff.
 
-## Milestone 3 — Logistics support
-- [ ] Ammunition/fuel/repair/medical supply delivery logic.
-- [ ] Asset resupply and service-state tracking.
-- [ ] Logistics point and supply stock model.
+## Milestone 0.8 — Logistics stock and requests (source implemented; runtime validation pending)
+- [x] Side-owned supply points and stock ledgers.
+- [x] AMMO, FUEL, REPAIR, and MEDICAL stock categories.
+- [x] Prioritized, expiring supply requests with atomic fulfillment.
+- [ ] Physical delivery through ground/air transport.
+- [ ] Asset resupply and service-state adapters.
+- [ ] Consumption, replenishment, and mod-specific logistics integration.
 
 ## Milestone 4 — Reinforcements and air operations
 - [ ] Need-based force selection.

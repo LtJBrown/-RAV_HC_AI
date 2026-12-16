@@ -6,7 +6,7 @@ class CfgPatches {
         units[] = {};
         weapons[] = {};
         requiredVersion = 2.14;
-        requiredAddons[] = {"rav_core", "rav_transport"};
+        requiredAddons[] = {"rav_core", "rav_transport", "rav_logistics"};
         author = "RAV HC AI Development";
     };
 };

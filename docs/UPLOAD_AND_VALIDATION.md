@@ -26,7 +26,7 @@ Use Arma 3 Tools Addon Builder. Follow `ADDON_BUILDER_GUIDE.md`. Build each addo
 
 ## Current source milestone
 
-Milestone 0.7 adds a ground-transport request state machine. Milestone 0.6 adds reserve and reinforcement management. Milestone 0.5 adds contact classification and multi-source fusion. These systems remain early implementations and require in-game calibration.
+Milestone 0.8 adds a mission-side supply stock ledger and request queue. Milestone 0.7 adds a ground-transport request state machine. Milestone 0.6 adds reserve and reinforcement management. Milestone 0.5 adds contact classification and multi-source fusion. These systems remain early implementations and require in-game calibration.
 
 ## Validation status
 
@@ -51,3 +51,14 @@ This source package has not been built with Addon Builder or tested in Arma 3. P
 - Verify queued requests expire and destroyed or non-local assets fail safely.
 - Verify boarding timeout reports failure and requires mission-side recovery.
 - Repeat with road vehicles on varied terrain and inspect the server RPT.
+
+
+## Logistics stock tests
+- Register supply points for opposing sides and verify side isolation.
+- Submit a valid category request and verify inventory is deducted exactly once.
+- Submit a request larger than stock and verify WAITING_STOCK until stock is added.
+- Verify priority ordering when stock is limited.
+- Verify duplicate request IDs and invalid categories/amounts are rejected.
+- Verify expired requests do not consume inventory.
+- Remove a point and verify outstanding requests become POINT_REMOVED or POINT_UNAVAILABLE.
+- Confirm no physical vehicle service or delivery is assumed by this inventory-only milestone.
