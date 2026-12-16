@@ -168,3 +168,21 @@ The smoke test validates selector contracts and basic map constraints only. Cand
 6. Inspect all candidate positions on flat, wooded, urban, mountainous, and coastal terrain. Record LOS values and compare against actual AI visibility without treating the last-known track as a live hostile entity.
 7. Use a blocked route, water crossing, and steep slope scenario. Confirm lateral endpoint alternatives are selected only when their combined score is lower; verify RAV does not claim that sampled corridors are actual engine paths.
 8. Profile server cycle time with 10, 25, and 50 assigned groups, including maps with dense vegetation and urban objects. Check route/overwatch cache sizes and `rav_last_diagnostics` for warnings.
+
+
+## Milestone 1.7.0 adaptive movement and route recovery
+
+1. Use one server-local AI infantry group with a route longer than 300 m. Confirm movement state progresses from WAITING to MOVING when the leader displaces and/or closes distance to the target.
+2. Use a registered vehicle group and confirm the movement assessor returns a longer no-progress timeout than for infantry.
+3. Force the leader into COMBAT while it is away from its destination. Confirm the assignment enters COMBAT_PAUSE and does not trigger route recovery. End combat and confirm a fresh progress grace window is applied.
+4. In a disposable mission, obstruct the direct route with terrain or structures and cause the group to exceed its no-progress timeout. Confirm RAV attempts at most one lateral intermediate route recovery.
+5. Confirm the recovery waypoint is tagged `RAV_HC_AI_OBJECTIVE`, the original tactical destination is retained in `routeRecoveryFinalTarget`, and no unrelated mission waypoints are deleted.
+6. Move the group within the intermediate waypoint's completion radius. Confirm the intermediate waypoint is removed and the original final task is issued again.
+7. Cause the detour to fail. Confirm existing waypoint retry limits and terminal cooldown behavior remain in effect.
+8. Change tactical posture during an active detour. Confirm the detour is cancelled and the new posture task supersedes it.
+9. Move group locality away from the server during recovery. Confirm no remote command is issued, and recovery resumes safely after locality returns.
+9a. Run coordinated operations while `routeRecoveryActive=true`; confirm the coordinator retains the intermediate waypoint rather than replacing it with the original destination.
+10. Run diagnostics during MOVING, WAITING, COMBAT_PAUSE, STALLED, and ROUTE_RECOVERY states; confirm counters and recovery-record warnings match the actual records.
+11. Run `[] execVM "tests\movement_recovery_smoke.sqf";` in a disposable mission. Confirm the planner declines invalid/short routes, obeys the three-query budget, and publishes non-negative counters.
+
+Record assignment HashMaps, tagged waypoint lists, movement state, recovery counters, server RPT output, and observed route progress. The above runtime cases remain unperformed by source validation.

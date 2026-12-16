@@ -20,8 +20,11 @@ missionNamespace setVariable ["rav_positioning_cycle_stats", createHashMapFromAr
     ["approachQueries", 0], ["approachCacheHits", 0], ["approachSamples", 0],
     ["approachVisibleSamples", 0], ["approachWaterSamples", 0],
     ["overwatchQueries", 0], ["overwatchCacheHits", 0],
-    ["overwatchCandidatesEvaluated", 0], ["overwatchCandidatesVisible", 0], ["overwatchNoLOS", 0]
+    ["overwatchCandidatesEvaluated", 0], ["overwatchCandidatesVisible", 0], ["overwatchNoLOS", 0],
+    ["routeRecoveryQueries", 0], ["routeRecoveryCandidates", 0], ["routeRecoveryRejected", 0],
+    ["routeRecoveryAccepted", 0], ["routeRecoveryFailed", 0], ["routeRecoveryBudgetSkipped", 0]
 ]];
+missionNamespace setVariable ["rav_route_recovery_budget", 3];
 
 private _assignmentState = [_objectives] call rav_fnc_processAssignments;
 private _plan = [_snapshot, _objectives] call rav_fnc_buildPlan;
@@ -59,6 +62,13 @@ _state set ["assignmentRetries", _assignmentState getOrDefault ["retried", 0]];
 _state set ["assignmentFailures", _assignmentState getOrDefault ["failed", 0]];
 _state set ["assignmentCancellations", _assignmentState getOrDefault ["cancelled", 0]];
 _state set ["assignmentReleases", _assignmentState getOrDefault ["released", 0]];
+_state set ["movementMovingAssignments", _assignmentState getOrDefault ["movementMoving", 0]];
+_state set ["movementWaitingAssignments", _assignmentState getOrDefault ["movementWaiting", 0]];
+_state set ["movementCombatPausedAssignments", _assignmentState getOrDefault ["movementCombatPaused", 0]];
+_state set ["movementStalledAssignments", _assignmentState getOrDefault ["movementStalled", 0]];
+_state set ["movementProgressUpdates", _assignmentState getOrDefault ["movementProgressUpdates", 0]];
+_state set ["routeRecoverySuccesses", _assignmentState getOrDefault ["routeRecoverySuccess", 0]];
+_state set ["routeRecoveryFailures", _assignmentState getOrDefault ["routeRecoveryFailed", 0]];
 _state set ["activeIntelContacts", count _contacts];
 _state set ["sensorContactsUpdated", _newSensorContacts];
 _state set ["reinforcementRequestsCreated", _automaticReinforcementRequests];
@@ -75,8 +85,8 @@ private _recoveredWaypointCount = _assignmentState getOrDefault ["waypointRecove
 private _retryCount = _assignmentState getOrDefault ["retried", 0];
 private _failureCount = _assignmentState getOrDefault ["failed", 0];
 private _positioningStats = missionNamespace getVariable ["rav_positioning_cycle_stats", createHashMap];
-if (_ordersIssued > 0 || {_recoveredWaypointCount > 0} || {_retryCount > 0} || {_failureCount > 0} || {(_coordination getOrDefault ["roleChanges", 0]) > 0} || {(_coordination getOrDefault ["waypointsRetasked", 0]) > 0} || {(_operationPicture getOrDefault ["phaseChanges", 0]) > 0}) then {
-    ["Commander cycle: %1 plans, %2 orders, %3 active, %4 arrived, %5 locality-waiting, %6 roles updated, %7 operation retasks, %8 objective phases changed, %9 failures, %10 terrain queries (%11 cache hits / %12 candidates), %13 approach queries (%14 visible samples), %15 overwatch LOS candidates of %16 evaluated.", [count _plan, _ordersIssued, _activeTaskCount, _arrivedTaskCount, _waitingTaskCount, _coordination getOrDefault ["roleChanges", 0], _coordination getOrDefault ["waypointsRetasked", 0], _operationPicture getOrDefault ["phaseChanges", 0], _failureCount, _positioningStats getOrDefault ["queries", 0], _positioningStats getOrDefault ["cacheHits", 0], _positioningStats getOrDefault ["candidatesEvaluated", 0], _positioningStats getOrDefault ["approachQueries", 0], _positioningStats getOrDefault ["approachVisibleSamples", 0], _positioningStats getOrDefault ["overwatchCandidatesVisible", 0], _positioningStats getOrDefault ["overwatchCandidatesEvaluated", 0]]] call rav_fnc_log;
+if (_ordersIssued > 0 || {_recoveredWaypointCount > 0} || {_retryCount > 0} || {_failureCount > 0} || {(_coordination getOrDefault ["roleChanges", 0]) > 0} || {(_coordination getOrDefault ["waypointsRetasked", 0]) > 0} || {(_operationPicture getOrDefault ["phaseChanges", 0]) > 0} || {(_assignmentState getOrDefault ["routeRecoverySuccess", 0]) > 0} || {(_assignmentState getOrDefault ["movementStalled", 0]) > 0}) then {
+    ["Commander cycle: %1 plans, %2 orders, %3 active, %4 arrived, %5 locality-waiting, %6 roles updated, %7 operation retasks, %8 objective phases changed, %9 failures, %10 terrain queries (%11 cache hits / %12 candidates), %13 approach queries (%14 visible samples), %15 overwatch LOS candidates of %16 evaluated, %17 route recoveries, %18 movement stalls.", [count _plan, _ordersIssued, _activeTaskCount, _arrivedTaskCount, _waitingTaskCount, _coordination getOrDefault ["roleChanges", 0], _coordination getOrDefault ["waypointsRetasked", 0], _operationPicture getOrDefault ["phaseChanges", 0], _failureCount, _positioningStats getOrDefault ["queries", 0], _positioningStats getOrDefault ["cacheHits", 0], _positioningStats getOrDefault ["candidatesEvaluated", 0], _positioningStats getOrDefault ["approachQueries", 0], _positioningStats getOrDefault ["approachVisibleSamples", 0], _positioningStats getOrDefault ["overwatchCandidatesVisible", 0], _positioningStats getOrDefault ["overwatchCandidatesEvaluated", 0], _assignmentState getOrDefault ["routeRecoverySuccess", 0], _assignmentState getOrDefault ["movementStalled", 0]]] call rav_fnc_log;
 };
 
 true

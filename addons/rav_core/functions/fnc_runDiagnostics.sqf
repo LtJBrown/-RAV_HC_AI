@@ -176,6 +176,23 @@ private _seenObjectiveIds = createHashMap;
             if (count _targetPosition < 2) then {
                 _warnings pushBack format ["Objective assignment %1 is ACTIVE but has an invalid target position.", _assignmentKey];
             };
+            if (_assignment getOrDefault ["routeRecoveryActive", false]) then {
+                private _recoveryWaypoint = _assignment getOrDefault ["routeRecoveryWaypoint", []];
+                private _recoveryFinalTarget = _assignment getOrDefault ["routeRecoveryFinalTarget", []];
+                if (count _recoveryWaypoint < 2 || {count _recoveryFinalTarget < 2}) then {
+                    _warnings pushBack format ["Objective assignment %1 has an incomplete route-recovery record.", _assignmentKey];
+                };
+                if (count _ownedWaypoints isNotEqualTo 1) then {
+                    _warnings pushBack format ["Objective assignment %1 is recovering a route without exactly one RAV waypoint.", _assignmentKey];
+                };
+                if (count _targetPosition >= 2 && {count _recoveryWaypoint >= 2} && {(_targetPosition distance2D _recoveryWaypoint) > 10}) then {
+                    _warnings pushBack format ["Objective assignment %1 target does not match its active route-recovery waypoint.", _assignmentKey];
+                };
+            };
+            private _movementState = _assignment getOrDefault ["movementState", ""];
+            if (_movementState isNotEqualTo "" && {!(_movementState in ["TASK_UPDATED", "MOVING", "WAITING", "COMBAT_PAUSE", "RESUMED_AFTER_COMBAT", "STALLED", "ROUTE_RECOVERY", "WAYPOINT_RETRY"])}) then {
+                _warnings pushBack format ["Objective assignment %1 has unknown movement state %2.", _assignmentKey, _movementState];
+            };
         };
     };
 
@@ -194,6 +211,27 @@ _counts set ["objectiveAssignmentsWaitingLocality", _assignmentWaiting];
 _counts set ["objectiveAssignmentsReleasePending", _assignmentReleasePending];
 _counts set ["objectiveAssignmentsCancelPending", _assignmentCancelPending];
 _counts set ["objectiveAssignmentsFailed", _assignmentFailed];
+private _routeRecoveryActiveCount = 0;
+private _combatPausedAssignments = 0;
+private _stalledAssignments = 0;
+{
+    private _assignment = _assignments get _x;
+    private _status = _assignment getOrDefault ["status", "UNKNOWN"];
+    private _isOperational = _status in ["ACTIVE", "ARRIVED", "WAIT_LOCALITY"];
+    if (_isOperational && {_assignment getOrDefault ["routeRecoveryActive", false]}) then {
+        _routeRecoveryActiveCount = _routeRecoveryActiveCount + 1;
+    };
+    private _movementState = _assignment getOrDefault ["movementState", ""];
+    if (_isOperational && {_movementState isEqualTo "COMBAT_PAUSE"}) then {
+        _combatPausedAssignments = _combatPausedAssignments + 1;
+    };
+    if (_isOperational && {_movementState isEqualTo "STALLED"}) then {
+        _stalledAssignments = _stalledAssignments + 1;
+    };
+} forEach (keys _assignments);
+_counts set ["routeRecoveryActiveAssignments", _routeRecoveryActiveCount];
+_counts set ["combatPausedAssignments", _combatPausedAssignments];
+_counts set ["stalledAssignments", _stalledAssignments];
 
 private _operations = missionNamespace getVariable ["rav_objective_operations", createHashMap];
 private _operationPhases = createHashMap;
@@ -232,7 +270,8 @@ _counts set ["overwatchPositionCacheEntries", count _overwatchCache];
 } forEach [
     "queries", "cacheHits", "candidatesEvaluated", "waterRejected", "slopeRejected", "noSafeCandidate",
     "approachQueries", "approachCacheHits", "approachSamples", "approachVisibleSamples", "approachWaterSamples",
-    "overwatchQueries", "overwatchCacheHits", "overwatchCandidatesEvaluated", "overwatchCandidatesVisible", "overwatchNoLOS"
+    "overwatchQueries", "overwatchCacheHits", "overwatchCandidatesEvaluated", "overwatchCandidatesVisible", "overwatchNoLOS",
+    "routeRecoveryQueries", "routeRecoveryCandidates", "routeRecoveryRejected", "routeRecoveryAccepted", "routeRecoveryFailed", "routeRecoveryBudgetSkipped"
 ];
 if (count _positionCache > 256) then {
     _warnings pushBack format ["Terrain-position cache contains %1 entries; expected 256 or fewer.", count _positionCache];

@@ -97,18 +97,23 @@ private _stats = createHashMapFromArray [
 
                 if (!isNull _group && {local _group} && {_status in ["ACTIVE", "ARRIVED"]} && {{alive _x} count units _group > 0} && {{isPlayer _x} count units _group isEqualTo 0}) then {
                     private _oldTarget = _record getOrDefault ["targetPosition", []];
-                    private _newTarget = if (_posture isEqualTo "HOLD" && {count _oldTarget >= 2}) then {
-                        +_oldTarget
+                    private _routeRecoveryActive = _record getOrDefault ["routeRecoveryActive", false];
+                    private _newTarget = if (_routeRecoveryActive) then {
+                        +(_record getOrDefault ["routeRecoveryWaypoint", _oldTarget])
                     } else {
-                        [
-                            _objective,
-                            _posture,
-                            _record getOrDefault ["defenseSlot", _rank],
-                            _decision,
-                            _role,
-                            _rank,
-                            getPosATL (leader _group)
-                        ] call rav_fnc_getObjectiveTaskPosition
+                        if (_posture isEqualTo "HOLD" && {count _oldTarget >= 2}) then {
+                            +_oldTarget
+                        } else {
+                            [
+                                _objective,
+                                _posture,
+                                _record getOrDefault ["defenseSlot", _rank],
+                                _decision,
+                                _role,
+                                _rank,
+                                getPosATL (leader _group)
+                            ] call rav_fnc_getObjectiveTaskPosition
+                        }
                     };
                     private _targetMoved = count _newTarget >= 2 && {count _oldTarget >= 2} && {(_oldTarget distance2D _newTarget) > 75};
                     private _needsTarget = count _oldTarget < 2 && {count _newTarget >= 2};
@@ -118,8 +123,9 @@ private _stats = createHashMapFromArray [
 
                     if ((_targetMoved || _needsTarget) && {_retaskAllowed}) then {
                         private _completionRadius = _record getOrDefault ["completionRadius", _objective getOrDefault ["completionRadius", 100]];
+                        private _effectiveCompletionRadius = if (_routeRecoveryActive) then {_completionRadius min 60} else {_completionRadius};
                         private _distance = (getPosATL (leader _group)) distance2D _newTarget;
-                        if (_distance <= _completionRadius) then {
+                        if (_distance <= _effectiveCompletionRadius) then {
                             [_group, _record getOrDefault ["waypointIndex", -1], _oldTarget] call rav_fnc_clearObjectiveWaypoint;
                             _record set ["status", "ARRIVED"];
                             _record set ["targetPosition", +_newTarget];

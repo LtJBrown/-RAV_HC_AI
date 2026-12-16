@@ -2,7 +2,7 @@
 
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander framework informed by NR6-HAL.
 
-## Current development status — 1.6.0 approach and overwatch planning
+## Current development status — 1.7.0 adaptive movement and route recovery
 
 RAV is a modular, server-authoritative AI command framework. This is an active development build, not a complete NR6-HAL replacement and not a production-verified release.
 
@@ -13,7 +13,9 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Objective planning that reserves capacity across commander cycles and avoids repeatedly reassigning groups that already have a task.
 - Task lifecycle verification: arrival, objective removal, objective movement, player takeover, group loss, and locality loss/return.
 - RAV-owned waypoint integrity: restores a missing RAV waypoint, prevents duplicate tagged waypoints, and removes only RAV-tagged MOVE waypoints during cleanup.
-- Stuck-route detection with two bounded waypoint retries, combat deferral, terminal failure state, and retry cooldown.
+- Adaptive assignment movement monitoring using leader displacement and distance-to-task progress, with mounted/long-route timeouts and explicit movement states.
+- Combat-aware movement pauses that preserve telemetry and grant a fresh grace window after contact.
+- One terrain-adjusted lateral recovery waypoint for a stalled assignment; the original tactical task is restored after the detour, with existing retries and cooldown as fallback.
 - Mission-script API for manually releasing a group's RAV objective assignment.
 - Friendly force snapshots, contact reporting, AI-observed reconnaissance, contact classification/fusion/expiry, and confidence-weighted objective threat assessment with a selected last-known attack track.
 - Actionable DEFEND / REINFORCE / ATTACK / HOLD doctrine: defenders occupy separated ring positions, reinforcements concentrate at the objective, attacks move toward a confidence-weighted last-known hostile track, and hold tasks preserve their current position. Existing assignments are posture-updated and retasked with a 120-second attack-track retarget debounce.
@@ -26,6 +28,7 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Bounded lateral route alternatives when a direct approach corridor receives a high risk score; alternatives retain terrain scoring and a distance penalty to avoid arbitrary detours.
 - Dedicated SUPPORT overwatch candidate selection with terrain scoring and approximate `checkVisibility` evaluation against the selected hostile last-known track.
 - Bounded 45-second approach-route cache and 90-second overwatch cache, with hard entry limits and diagnostic counters.
+- Route-recovery planning is globally capped at three candidate-planning calls per commander cycle; additional stalled groups use the existing waypoint retry fallback.
 - Persistent objective-operation picture with UNASSIGNED, DEPLOYING, CONSOLIDATING, ON_STATION, ATTACKING, CONTESTED, and WAIT_LOCALITY phases, including role counts and threat/force-balance trends.
 - Automatic reinforcement requests based on objective threat and local friendly-force ratio; dispatch uses mission-registered reserves only.
 - Existing ground transport registration and passenger movement state machine.
@@ -37,7 +40,7 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Headless-client locality handoff is not implemented. Groups that leave server locality enter `WAIT_LOCALITY`; RAV will not remote-command them.
 - Player-containing groups are excluded from autonomous tasking. A player joining an assigned group causes RAV to release that assignment when safe cleanup is possible.
 - Reconnaissance uses Arma AI target knowledge and last-known positions; it is not a magical sensor.
-- Tactical doctrine remains bounded. Approach evaluation samples a straight-line corridor; it is not engine pathfinding, road-network routing, or a guarantee that AI can traverse the route. The route-risk visibility model treats hostile last-known contact coordinates as approximate observation points; it does not inspect live hostile positions. SUPPORT selects a candidate with approximate line of sight to the last-known track, but this is not an actual enemy sighting, fire-control solution, suppressive-fire command, or guarantee of weapon effectiveness. Ballistics, optics, weather, firing arcs, building firing positions, artillery, CAS, and air tasking are not implemented. When no suitable candidate is found, RAV falls back to a terrain-adjusted support position and records the no-LOS result. No full combined-arms commander or HC handoff is implemented.
+- Tactical doctrine remains bounded. Approach evaluation and stalled-route recovery sample straight-line corridor segments; they are not engine pathfinding, road-network routing, or a guarantee that AI can traverse the route. The route-risk visibility model treats hostile last-known contact coordinates as approximate observation points; it does not inspect live hostile positions. SUPPORT selects a candidate with approximate line of sight to the last-known track, but this is not an actual enemy sighting, fire-control solution, suppressive-fire command, or guarantee of weapon effectiveness. Ballistics, optics, weather, firing arcs, building firing positions, artillery, CAS, and air tasking are not implemented. When no suitable candidate is found, RAV falls back to a terrain-adjusted support position and records the no-LOS result. No full combined-arms commander or HC handoff is implemented.
 - Objective-operation phases describe RAV tasking/progress only. They do not infer capture, ownership, or mission completion; mission logic remains responsible for those states.
 - Terrain sampling is bounded to 17 candidates per uncached request and cached for 30 minutes; first-time selection can still add server work when many groups receive new or changed tasks.
 - Reinforcements require mission-registered reserve groups; the system does not spawn new units.

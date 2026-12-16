@@ -38,3 +38,8 @@ Do not test on a live operation server until the complete scenario passes in a d
 ## 1.6.0 approach and overwatch smoke test
 
 `approach_overwatch_smoke.sqf` checks bounded corridor sampling, route-cache behavior, hostile-track limits, overwatch result/fallback metadata, overwatch-cache behavior, and non-negative telemetry. It does not create units or issue waypoints. Visibility is map dependent; final LOS quality and route pathability must be checked in a dedicated Arma mission.
+
+
+## 1.7.0 adaptive movement and route recovery smoke test
+
+`tests/movement_recovery_smoke.sqf` validates invalid-input handling, short-route rejection, bounded six-candidate route recovery evaluation, telemetry counters, and (when `rav_test_movement_group` plus `rav_test_movement_target` are supplied) the movement-state result contract. It does not command the test group or guarantee a recovery candidate on every terrain. Blocked-route, combat-pause, detour completion, and locality behavior require the runtime scenarios in `docs/TEST_PLAN.md`.

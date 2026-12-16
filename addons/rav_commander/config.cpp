@@ -25,6 +25,8 @@ class CfgFunctions {
             class selectTacticalPosition {};
             class evaluateApproachRoute {};
             class selectOverwatchPosition {};
+            class assessAssignmentMovement {};
+            class planRouteRecovery {};
             class applyTacticalPosture {};
             class clearObjectiveWaypoint {};
             class issueObjectiveWaypoint {};

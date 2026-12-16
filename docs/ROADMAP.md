@@ -196,3 +196,16 @@
 - [ ] Validate route pathability and AI movement on flat, forest, urban, mountainous, and coastal maps.
 - [ ] Profile checkVisibility and route scoring at 10, 25, and 50 assigned groups on a dedicated server.
 - [ ] Validate SUPPORT line-of-sight behavior against actual units and building/vegetation LODs in Arma.
+
+
+## Milestone 1.7.0 — Adaptive movement and route recovery (source implemented; runtime validation pending)
+- [x] Assess route progress using leader displacement and distance-to-task change.
+- [x] Use longer grace periods for mounted groups and long-distance assignments.
+- [x] Pause stall timers during COMBAT without losing combat-pause telemetry.
+- [x] Select a bounded lateral recovery waypoint for stalled groups using terrain-adjusted positions and two-leg route-risk scores.
+- [x] Cap route-recovery planning at three requests per commander cycle.
+- [x] Restore the original objective destination after the intermediate recovery point is reached.
+- [x] Preserve existing waypoint retry and terminal cooldown fallback when no recovery route is suitable.
+- [x] Add diagnostics and a movement recovery smoke test.
+- [ ] Validate recovery on blocked roads, steep terrain, urban clutter, and narrow passages in Arma.
+- [ ] Validate COMBAT pause/resume timing with real AI engagement behavior.
