@@ -1,7 +1,7 @@
 # RAV_HC_AI
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander modernization project informed by NR6-HAL.
 
-## Current status — 0.7.0 transport management development build
+## Current status — 0.9.0 physical supply delivery development build
 
 Included systems:
 - Server-side core initialization and a bounded strategic scheduler.
@@ -50,6 +50,7 @@ The source tree and addon registration have been reviewed for expected file plac
 
 - Registered reserve pools with role tags and priority.
 - Mission-defined supply points with side-owned AMMO, FUEL, REPAIR, and MEDICAL stock.
+- Physical stock delivery between supply points using existing registered ground transport assets.
 - Prioritized, expiring supply requests with atomic inventory fulfillment.
 - Queued, expiring reinforcement requests.
 - Side- and role-compatible reserve selection and dispatch.
@@ -61,11 +62,13 @@ The source tree and addon registration have been reviewed for expected file plac
 - Vehicle-loss, request-expiry, and boarding-timeout failure states.
 
 ## Current limitations
+Supply delivery currently moves inventory records between points; it does not create physical cargo objects or automatically repair/rearm/refuel units or vehicles. A vehicle/crew locality loss after stock reservation requires mission-side recovery and inventory reconciliation.
+
 Transport is ground-vehicle focused and uses existing registered assets. It does not spawn vehicles, teleport passengers, perform threat-aware route planning, or automatically recover stranded groups. Passenger groups and transport assets must be server-local AI. Air transport, headless-client handoff, supply delivery, and in-game validation remain future work.
 
 ## Next development priorities
-1. Validate transport boarding and disembarkation in dedicated-server missions.
-2. Add route safety and threat-aware LZ selection.
-3. Add headless-client locality handoff.
-4. Add supply/fuel/ammunition/repair delivery workflows.
+1. Validate supply convoy movement and inventory transfer in dedicated-server missions.
+2. Add physical cargo loading and vehicle service adapters.
+3. Add route safety, threat-aware LZ selection, and automatic recovery.
+4. Add headless-client locality handoff.
 5. Build NR6-HAL mission/module compatibility adapters.

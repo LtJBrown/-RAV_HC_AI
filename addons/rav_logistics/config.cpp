@@ -6,7 +6,7 @@ class CfgPatches {
         units[] = {};
         weapons[] = {};
         requiredVersion = 2.14;
-        requiredAddons[] = {"rav_core"};
+        requiredAddons[] = {"rav_core", "rav_transport"};
         author = "RAV HC AI Development";
     };
 };
@@ -20,6 +20,8 @@ class CfgFunctions {
             class addSupplyStock {};
             class requestSupply {};
             class processSupplyRequests {};
+            class requestSupplyDelivery {};
+            class processSupplyDeliveries {};
         };
     };
 };

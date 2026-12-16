@@ -62,3 +62,14 @@ This source package has not been built with Addon Builder or tested in Arma 3. P
 - Verify expired requests do not consume inventory.
 - Remove a point and verify outstanding requests become POINT_REMOVED or POINT_UNAVAILABLE.
 - Confirm no physical vehicle service or delivery is assumed by this inventory-only milestone.
+
+
+## Physical supply delivery tests
+- Register source and destination points for the same side with distinct stock balances.
+- Register a server-local transport vehicle whose capacity covers the requested amount.
+- Submit a delivery and verify source stock is reserved exactly once.
+- Verify a second request cannot allocate the same stock or busy asset.
+- Verify the vehicle visits source and destination and destination stock is credited only after arrival.
+- Verify insufficient stock and unavailable assets remain queued with the correct waiting state.
+- Verify wrong-side points/assets, non-local vehicles/crews, destroyed vehicles, expiry, and locality loss fail safely.
+- Inspect the RPT and verify no script/config errors during repeated commander cycles.

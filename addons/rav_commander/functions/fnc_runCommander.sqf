@@ -20,6 +20,7 @@ private _ordersIssued = [_plan] call rav_fnc_executePlan;
 private _reinforcementsDispatched = [_snapshot, _objectives, _decisions] call rav_fnc_processReinforcements;
 private _transportChanges = call rav_fnc_processTransport;
 private _supplyRequestsFulfilled = call rav_fnc_processSupplyRequests;
+private _supplyDeliveryChanges = call rav_fnc_processSupplyDeliveries;
 
 private _state = missionNamespace getVariable ["rav_core_state", createHashMap];
 _state set ["lastCommanderCycleAt", diag_tickTime];
@@ -33,6 +34,7 @@ _state set ["sensorContactsUpdated", _newSensorContacts];
 _state set ["reinforcementGroupsDispatched", _reinforcementsDispatched];
 _state set ["transportStateChanges", _transportChanges];
 _state set ["supplyRequestsFulfilled", _supplyRequestsFulfilled];
+_state set ["supplyDeliveryStateChanges", _supplyDeliveryChanges];
 missionNamespace setVariable ["rav_core_state", _state];
 
 if (_ordersIssued > 0) then {

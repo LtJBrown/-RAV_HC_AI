@@ -56,6 +56,16 @@
 - [ ] Asset resupply and service-state adapters.
 - [ ] Consumption, replenishment, and mod-specific logistics integration.
 
+## Milestone 0.9 — Physical supply delivery (source implemented; runtime validation pending)
+- [x] Connect supply requests to registered ground transport assets.
+- [x] Reserve source inventory when a compatible vehicle is dispatched.
+- [x] Move the vehicle to source and destination supply points.
+- [x] Credit destination inventory only after arrival.
+- [x] Track asset loss/locality failure and expose manual recovery state.
+- [ ] Validate convoy pathing and delivery completion in Arma.
+- [ ] Add physical cargo loading and vehicle service adapters.
+- [ ] Add automatic recovery/reconciliation and threat-aware route planning.
+
 ## Milestone 4 — Reinforcements and air operations
 - [ ] Need-based force selection.
 - [ ] Aircraft role detection.
