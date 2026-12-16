@@ -1,59 +1,84 @@
 /*
-    Executes movement assignments only for groups currently local to server.
-    Player-containing groups are never autonomously redirected.
-
-    RAV tracks its own waypoint index and replaces only that waypoint.
-    Existing mission waypoints are otherwise left untouched.
+    Commits new objective assignments and issues their first waypoint.
+    Existing active assignments are never replaced by a fresh plan. Only the
+    RAV-owned waypoint associated with a prior terminal record may be replaced.
 */
-if (!isServer) exitWith { 0 };
+if (!isServer) exitWith {0};
 params [["_plan", [], [[]]]];
 
+private _assignments = missionNamespace getVariable ["rav_commander_assignments", createHashMap];
+private _objectives = missionNamespace getVariable ["rav_objectives", []];
 private _ordersIssued = 0;
+private _now = diag_tickTime;
 
 {
     private _assignment = _x;
-    private _group = _assignment get "group";
-    private _objectiveId = _assignment get "objectiveId";
-    private _targetPos = _assignment get "position";
+    private _group = _assignment getOrDefault ["group", grpNull];
+    private _groupKey = _assignment getOrDefault ["groupKey", ""];
+    private _objectiveId = _assignment getOrDefault ["objectiveId", ""];
+    private _targetPosition = _assignment getOrDefault ["position", []];
+    private _side = _assignment getOrDefault ["side", sideUnknown];
+    private _objectiveIndex = _objectives findIf {
+        (_x getOrDefault ["id", ""]) isEqualTo _objectiveId &&
+        {(_x getOrDefault ["side", sideUnknown]) isEqualTo _side} &&
+        {(_x getOrDefault ["status", "active"]) isEqualTo "active"}
+    };
 
     if (
         !isNull _group &&
-        { local _group } &&
-        { { alive _x } count units _group > 0 } &&
-        { { isPlayer _x } count units _group isEqualTo 0 }
+        {_groupKey isNotEqualTo ""} &&
+        {local _group} &&
+        {side _group isEqualTo _side} &&
+        {{alive _x} count units _group > 0} &&
+        {{isPlayer _x} count units _group isEqualTo 0} &&
+        {_objectiveIndex >= 0} &&
+        {count _targetPosition >= 2}
     ) then {
-        private _previousObjective = _group getVariable ["rav_commander_objective", ""];
-        private _previousIndex = _group getVariable ["rav_commander_waypoint", -1];
-        private _needsWaypoint = !(_previousObjective isEqualTo _objectiveId);
+        private _previous = _assignments getOrDefault [_groupKey, createHashMap];
+        private _previousStatus = _previous getOrDefault ["status", ""];
+        private _alreadyAssigned = _previousStatus in ["ACTIVE", "ARRIVED", "WAIT_LOCALITY", "RELEASE_PENDING", "CANCEL_PENDING"];
+        private _retryBlocked = (_previous getOrDefault ["objectiveId", ""]) isEqualTo _objectiveId && {_now < (_previous getOrDefault ["retryAfter", 0])};
 
-        if (!_needsWaypoint && {_previousIndex >= 0}) then {
-            private _waypoints = waypoints _group;
-            if (_previousIndex < count _waypoints) then {
-                private _oldPosition = waypointPosition [_group, _previousIndex];
-                _needsWaypoint = (_oldPosition distance2D _targetPos) > 150;
-            } else {
-                _needsWaypoint = true;
+        if (!_alreadyAssigned && {!_retryBlocked}) then {
+            private _oldIndex = _previous getOrDefault ["waypointIndex", -1];
+            private _oldTarget = _previous getOrDefault ["targetPosition", []];
+            private _completionRadius = _assignment getOrDefault ["completionRadius", 100];
+            private _waypointIndex = [
+                _group,
+                _targetPosition,
+                _oldIndex,
+                _oldTarget,
+                _completionRadius
+            ] call rav_fnc_issueObjectiveWaypoint;
+
+            if (_waypointIndex >= 0) then {
+                private _distance = (getPosATL (leader _group)) distance2D _targetPosition;
+                _group setVariable ["rav_commander_objective", _objectiveId];
+                _group setVariable ["rav_commander_waypoint", _waypointIndex];
+
+                _assignments set [_groupKey, createHashMapFromArray [
+                    ["groupKey", _groupKey],
+                    ["group", _group],
+                    ["side", _side],
+                    ["objectiveId", _objectiveId],
+                    ["targetPosition", +_targetPosition],
+                    ["status", "ACTIVE"],
+                    ["posture", _assignment getOrDefault ["posture", "HOLD"]],
+                    ["score", _assignment getOrDefault ["score", 0]],
+                    ["waypointIndex", _waypointIndex],
+                    ["completionRadius", _completionRadius],
+                    ["createdAt", _now],
+                    ["updatedAt", _now],
+                    ["lastProgressAt", _now],
+                    ["lastDistance", _distance],
+                    ["lastPosition", getPosATL (leader _group)],
+                    ["attempts", 1]
+                ]];
+                _ordersIssued = _ordersIssued + 1;
             };
-        };
-
-        if (_needsWaypoint) then {
-            if (_previousIndex >= 0 && {_previousIndex < count (waypoints _group)}) then {
-                deleteWaypoint [_group, _previousIndex];
-            };
-
-            private _waypoint = _group addWaypoint [_targetPos, 0];
-            _waypoint setWaypointType "MOVE";
-            _waypoint setWaypointCompletionRadius 75;
-            _waypoint setWaypointBehaviour "AWARE";
-            _waypoint setWaypointCombatMode "YELLOW";
-            _waypoint setWaypointSpeed "NORMAL";
-
-            _group setVariable ["rav_commander_objective", _objectiveId];
-            _group setVariable ["rav_commander_waypoint", _waypoint select 1];
-            _group setCurrentWaypoint _waypoint;
-            _ordersIssued = _ordersIssued + 1;
         };
     };
 } forEach _plan;
 
+missionNamespace setVariable ["rav_commander_assignments", _assignments];
 _ordersIssued

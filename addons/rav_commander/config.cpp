@@ -20,6 +20,11 @@ class CfgFunctions {
             class assessForces {};
             class buildPlan {};
             class executePlan {};
+            class getGroupKey {};
+            class clearObjectiveWaypoint {};
+            class issueObjectiveWaypoint {};
+            class processAssignments {};
+            class releaseAssignment {};
             class runCommander {};
             class reportContact {};
             class scanContacts {};

@@ -15,6 +15,7 @@ private _decisions = [_objectives, _objectiveAssessments] call rav_fnc_makeTacti
 missionNamespace setVariable ["rav_objective_assessments", _objectiveAssessments];
 missionNamespace setVariable ["rav_tactical_decisions", _decisions];
 
+private _assignmentState = [_objectives] call rav_fnc_processAssignments;
 private _plan = [_snapshot, _objectives] call rav_fnc_buildPlan;
 private _ordersIssued = [_plan] call rav_fnc_executePlan;
 private _automaticReinforcementRequests = [_objectives, _objectiveAssessments] call rav_fnc_generateReinforcementNeeds;
@@ -30,6 +31,17 @@ _state set ["lastObjectiveAssessments", _objectiveAssessments];
 _state set ["lastTacticalDecisions", _decisions];
 _state set ["plannedAssignments", count _plan];
 _state set ["ordersIssued", _ordersIssued];
+_state set ["assignmentState", _assignmentState];
+_state set ["activeObjectiveAssignments", _assignmentState getOrDefault ["active", 0]];
+_state set ["arrivedObjectiveAssignments", _assignmentState getOrDefault ["arrived", 0]];
+_state set ["assignmentsWaitingForLocality", _assignmentState getOrDefault ["waitingLocality", 0]];
+_state set ["assignmentsReleasePending", _assignmentState getOrDefault ["releasePending", 0]];
+_state set ["assignmentsCancelPending", _assignmentState getOrDefault ["cancelPending", 0]];
+_state set ["assignmentWaypointsRecovered", _assignmentState getOrDefault ["waypointRecovered", 0]];
+_state set ["assignmentRetries", _assignmentState getOrDefault ["retried", 0]];
+_state set ["assignmentFailures", _assignmentState getOrDefault ["failed", 0]];
+_state set ["assignmentCancellations", _assignmentState getOrDefault ["cancelled", 0]];
+_state set ["assignmentReleases", _assignmentState getOrDefault ["released", 0]];
 _state set ["activeIntelContacts", count _contacts];
 _state set ["sensorContactsUpdated", _newSensorContacts];
 _state set ["reinforcementRequestsCreated", _automaticReinforcementRequests];
@@ -39,8 +51,14 @@ _state set ["supplyRequestsFulfilled", _supplyRequestsFulfilled];
 _state set ["supplyDeliveryStateChanges", _supplyDeliveryChanges];
 missionNamespace setVariable ["rav_core_state", _state];
 
-if (_ordersIssued > 0) then {
-    ["Commander cycle complete: %1 assignments evaluated, %2 movement orders issued, %3 intel contacts active.", [count _plan, _ordersIssued, count _contacts]] call rav_fnc_log;
+private _activeTaskCount = _assignmentState getOrDefault ["active", 0];
+private _arrivedTaskCount = _assignmentState getOrDefault ["arrived", 0];
+private _waitingTaskCount = _assignmentState getOrDefault ["waitingLocality", 0];
+private _recoveredWaypointCount = _assignmentState getOrDefault ["waypointRecovered", 0];
+private _retryCount = _assignmentState getOrDefault ["retried", 0];
+private _failureCount = _assignmentState getOrDefault ["failed", 0];
+if (_ordersIssued > 0 || {_recoveredWaypointCount > 0} || {_retryCount > 0} || {_failureCount > 0}) then {
+    ["Commander cycle: %1 plans, %2 orders, %3 active, %4 arrived, %5 locality-waiting, %6 waypoints restored, %7 retries, %8 failures, %9 intel contacts.", [count _plan, _ordersIssued, _activeTaskCount, _arrivedTaskCount, _waitingTaskCount, _recoveredWaypointCount, _retryCount, _failureCount, count _contacts]] call rav_fnc_log;
 };
 
 true

@@ -100,6 +100,97 @@ _counts set ["deliveriesActive", _deliveriesActive];
 _counts set ["deliveriesFailed", _deliveriesFailed];
 _counts set ["deliveriesWithReservedStock", _deliveriesReserved];
 
+private _assignments = missionNamespace getVariable ["rav_commander_assignments", createHashMap];
+private _assignmentActive = 0;
+private _assignmentArrived = 0;
+private _assignmentWaiting = 0;
+private _assignmentReleasePending = 0;
+private _assignmentCancelPending = 0;
+private _assignmentFailed = 0;
+private _objectiveIds = _objectives apply {_x getOrDefault ["id", ""]};
+private _seenObjectiveIds = createHashMap;
+{
+    private _objectiveId = _x getOrDefault ["id", ""];
+    if (_objectiveId isNotEqualTo "") then {
+        if (_objectiveId in (keys _seenObjectiveIds)) then {
+            _warnings pushBack format ["Duplicate objective ID %1 is registered more than once.", _objectiveId];
+        } else {
+            _seenObjectiveIds set [_objectiveId, true];
+        };
+    };
+} forEach _objectives;
+{
+    private _assignmentKey = _x;
+    private _assignment = _assignments get _assignmentKey;
+    private _assignmentStatus = _assignment getOrDefault ["status", "UNKNOWN"];
+    private _group = _assignment getOrDefault ["group", grpNull];
+    private _objectiveId = _assignment getOrDefault ["objectiveId", ""];
+
+    switch (_assignmentStatus) do {
+        case "ACTIVE": {_assignmentActive = _assignmentActive + 1};
+        case "ARRIVED": {_assignmentArrived = _assignmentArrived + 1};
+        case "WAIT_LOCALITY": {_assignmentWaiting = _assignmentWaiting + 1};
+        case "RELEASE_PENDING": {_assignmentReleasePending = _assignmentReleasePending + 1};
+        case "CANCEL_PENDING": {_assignmentCancelPending = _assignmentCancelPending + 1};
+        case "FAILED": {_assignmentFailed = _assignmentFailed + 1};
+        case "CANCELLED": {};
+        case "RELEASED": {};
+        default {_warnings pushBack format ["Objective assignment %1 has unknown status %2.", _assignmentKey, _assignmentStatus]};
+    };
+
+    if (_assignmentStatus in ["ACTIVE", "ARRIVED", "WAIT_LOCALITY", "RELEASE_PENDING"] && {isNull _group}) then {
+        _warnings pushBack format ["Objective assignment %1 is %2 but references a null group.", _assignmentKey, _assignmentStatus];
+    };
+
+    if (!isNull _group) then {
+        private _storedGroupKey = _group getVariable ["rav_commander_group_key", ""];
+        if (_storedGroupKey isNotEqualTo _assignmentKey) then {
+            _warnings pushBack format ["Objective assignment %1 group identity key does not match the assignment map key.", _assignmentKey];
+        };
+        if (_assignmentStatus in ["ACTIVE", "ARRIVED"] && {(_group getVariable ["rav_commander_objective", ""]) isNotEqualTo _objectiveId}) then {
+            _warnings pushBack format ["Objective assignment %1 does not match the group's RAV objective variable.", _assignmentKey];
+        };
+        if (_assignmentStatus in ["ACTIVE", "ARRIVED"] && {{isPlayer _x} count units _group > 0}) then {
+            _warnings pushBack format ["Objective assignment %1 is %2 but its group contains a player.", _assignmentKey, _assignmentStatus];
+        };
+        if (_assignmentStatus isEqualTo "ACTIVE" && {!local _group}) then {
+            _warnings pushBack format ["Objective assignment %1 is ACTIVE but its group is not server-local; it should be WAIT_LOCALITY.", _assignmentKey];
+        };
+        if (_assignmentStatus isEqualTo "ACTIVE" && {local _group}) then {
+            private _targetPosition = _assignment getOrDefault ["targetPosition", []];
+            private _ownedWaypoints = (waypoints _group) select {
+                private _waypointIndex = _x select 1;
+                (waypointName [_group, _waypointIndex]) isEqualTo "RAV_HC_AI_OBJECTIVE"
+            };
+            private _assignmentLeader = leader _group;
+            private _leaderInCombat = !isNull _assignmentLeader && {(behaviour _assignmentLeader) isEqualTo "COMBAT"};
+            if (count _ownedWaypoints isEqualTo 0 && {!_leaderInCombat}) then {
+                _warnings pushBack format ["Objective assignment %1 is ACTIVE but has no tagged RAV objective waypoint outside combat.", _assignmentKey];
+            };
+            if (count _ownedWaypoints > 1) then {
+                _warnings pushBack format ["Objective assignment %1 has %2 tagged RAV objective waypoints; expected one.", _assignmentKey, count _ownedWaypoints];
+            };
+            if (count _ownedWaypoints isEqualTo 1 && {(waypointType [_group, (_ownedWaypoints select 0) select 1]) isNotEqualTo "MOVE"}) then {
+                _warnings pushBack format ["Objective assignment %1 has a tagged RAV waypoint with an unexpected type.", _assignmentKey];
+            };
+            if (count _targetPosition < 2) then {
+                _warnings pushBack format ["Objective assignment %1 is ACTIVE but has an invalid target position.", _assignmentKey];
+            };
+        };
+    };
+
+    if (_assignmentStatus in ["ACTIVE", "ARRIVED", "WAIT_LOCALITY"] && {!(_objectiveId in _objectiveIds)}) then {
+        _warnings pushBack format ["Objective assignment %1 references missing objective %2.", _assignmentKey, _objectiveId];
+    };
+};
+_counts set ["objectiveAssignments", count _assignments];
+_counts set ["objectiveAssignmentsActive", _assignmentActive];
+_counts set ["objectiveAssignmentsArrived", _assignmentArrived];
+_counts set ["objectiveAssignmentsWaitingLocality", _assignmentWaiting];
+_counts set ["objectiveAssignmentsReleasePending", _assignmentReleasePending];
+_counts set ["objectiveAssignmentsCancelPending", _assignmentCancelPending];
+_counts set ["objectiveAssignmentsFailed", _assignmentFailed];
+
 private _result = createHashMapFromArray [
     ["ok", count _warnings isEqualTo 0],
     ["checkedAt", diag_tickTime],
@@ -107,7 +198,7 @@ private _result = createHashMapFromArray [
     ["warnings", _warnings]
 ];
 
-["Diagnostics complete: %1 warning(s), %2 objective(s), %3 reserve(s), %4 transport asset(s), %5 supply point(s), %6 delivery record(s).", [count _warnings, count _objectives, count _reserves, count _assets, count _points, count _deliveries]] call rav_fnc_log;
+["Diagnostics complete: %1 warning(s), %2 objective(s), %3 assignment(s), %4 reserve(s), %5 transport asset(s), %6 supply point(s), %7 delivery record(s).", [count _warnings, count _objectives, count _assignments, count _reserves, count _assets, count _points, count _deliveries]] call rav_fnc_log;
 {
     ["DIAGNOSTIC WARNING: %1", [_x]] call rav_fnc_log;
 } forEach _warnings;
