@@ -24,6 +24,8 @@ class CfgFunctions {
             class processSupplyDeliveries {};
             class reconcileSupplyDelivery {};
             class serviceAtSupplyPoint {};
+            class manageSupplyNetwork {};
+            class getSupplyReadinessReport {};
         };
     };
 };
