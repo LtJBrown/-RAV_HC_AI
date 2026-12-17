@@ -45,6 +45,7 @@ class CfgFunctions {
             class releaseCombatSupport {};
             class processCombatSupport {};
             class clearCombatSupportEngagement {};
+            class analyzeCombatPlatform {};
             class assessCombatAssetReadiness {};
             class assessCombatSupportTarget {};
             class executeCombatSupport {};
