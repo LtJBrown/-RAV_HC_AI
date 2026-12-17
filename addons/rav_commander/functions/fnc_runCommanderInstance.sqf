@@ -4,6 +4,14 @@ params [["_instanceId", "", [""]]];
 private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
 private _instance = _instances getOrDefault [_instanceId, createHashMap];
 if (count _instance isEqualTo 0 || {!(_instance getOrDefault ["enabled", false])}) exitWith {false};
+// Enforce the global Core stop at the entry point as well as in the scheduler.
+// Direct mission-script calls must not bypass a disabled Core module.
+if !(missionNamespace getVariable ["rav_core_enabled", true]) exitWith {
+    _instance set ["status", "PAUSED_GLOBAL_CORE"];
+    _instances set [_instanceId, _instance];
+    missionNamespace setVariable ["rav_commander_instances", _instances];
+    false
+};
 if (diag_tickTime < (_instance getOrDefault ["nextCycleAt", 0])) exitWith {false};
 if !([_instanceId] call rav_fnc_enterCommanderInstance) exitWith {false};
 

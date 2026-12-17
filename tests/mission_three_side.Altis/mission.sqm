@@ -1,0 +1,37 @@
+version = 53;
+class EditorData
+{
+    moveGridStep = 1;
+    angleGridStep = 0.2617994;
+    scaleGridStep = 1;
+    autoGrouping = 0;
+    toggles = 1;
+    class ItemIDProvider { nextID = 1; };
+    class Camera { pos[] = {14700, 16200, 500}; pt[] = {14700, 16200, 0}; };
+};
+binarizationWanted = 0;
+sourceName = "RAV HC AI";
+sourceVersion = 0.1;
+class Mission
+{
+    class Intel
+    {
+        timeOfChanges = 1800.0002;
+        startWeather = 0.2;
+        forecastWeather = 0.2;
+        startWind = 0.1;
+        forecastWind = 0.1;
+        startWaves = 0.1;
+        forecastWaves = 0.1;
+        forecastLightnings = 0.1;
+        year = 2035;
+        month = 6;
+        day = 15;
+        hour = 12;
+        minute = 0;
+    };
+    class Entities { items = 0; };
+};
+class Intro { class Entities { items = 0; }; };
+class OutroWin { class Entities { items = 0; }; };
+class OutroLoose { class Entities { items = 0; }; };

@@ -15,5 +15,8 @@ _name in [
     "rav_editor_pending_modules",
     "rav_editor_version",
     "rav_editor_objective_sequence",
-    "rav_editor_supply_sequence"
+    "rav_editor_supply_sequence",
+    "rav_sector_definitions",
+    "rav_sector_control_state",
+    "rav_editor_sector_sequence"
 ]

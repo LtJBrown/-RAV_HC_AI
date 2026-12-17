@@ -12,7 +12,9 @@ class CfgPatches {
             "RAV_Combat_Asset_Module",
             "RAV_Reserve_Module",
             "RAV_Transport_Module",
-            "RAV_Supply_Point_Module"
+            "RAV_Supply_Point_Module",
+            "RAV_Strategic_Doctrine_Module",
+            "RAV_Sector_Module"
         };
         weapons[] = {};
         requiredVersion = 2.14;
@@ -25,7 +27,7 @@ class CfgPatches {
             "rav_logistics"
         };
         author = "RAV HC AI Development";
-        version = "3.3.0";
+        version = "3.4.0";
     };
 };
 
@@ -349,4 +351,71 @@ class CfgVehicles {
             sync[] = {};
         };
     };
+
+    class RAV_Strategic_Doctrine_Module: RAV_Module_Base {
+        scope = 2;
+        displayName = "RAV Strategic Doctrine";
+        category = "RAV_COMMAND_MODULES";
+        RAV_moduleType = "DOCTRINE";
+        class Arguments: ArgumentsBaseUnits {
+            class RAV_Side {
+                displayName = "Commander Side";
+                typeName = "STRING";
+                class values {
+                    class West { name = "BLUFOR"; value = "west"; default = 1; };
+                    class East { name = "OPFOR"; value = "east"; };
+                    class Resistance { name = "INDEPENDENT"; value = "resistance"; };
+                };
+            };
+            class RAV_Doctrine {
+                displayName = "Strategic Doctrine";
+                typeName = "STRING";
+                class values {
+                    class Auto { name = "Adaptive / Automatic"; value = "AUTO"; default = 1; };
+                    class Offensive { name = "Offensive"; value = "OFFENSIVE"; };
+                    class Defensive { name = "Defensive"; value = "DEFENSIVE"; };
+                    class Balanced { name = "Balanced"; value = "BALANCED"; };
+                };
+            };
+            class RAV_ReservePercent {
+                displayName = "Reserve Groups To Retain (%)";
+                description = "Minimum share of registered reserves to keep available during normal operations. Critical force collapse can override this floor.";
+                typeName = "NUMBER";
+                defaultValue = "25";
+            };
+            class RAV_MinimumReserves {
+                displayName = "Minimum Reserve Groups To Retain";
+                typeName = "NUMBER";
+                defaultValue = "0";
+            };
+        };
+    };
+
+    class RAV_Sector_Module: RAV_Module_Base {
+        scope = 2;
+        displayName = "RAV Strategic Sector";
+        category = "RAV_COMMAND_MODULES";
+        RAV_moduleType = "SECTOR";
+        class Arguments: ArgumentsBaseUnits {
+            class RAV_SectorId { displayName = "Sector ID"; typeName = "STRING"; defaultValue = ""; };
+            class RAV_Radius { displayName = "Control Radius (m)"; typeName = "NUMBER"; defaultValue = "800"; };
+            class RAV_Priority { displayName = "Strategic Priority (0-100)"; typeName = "NUMBER"; defaultValue = "50"; };
+            class RAV_CaptureDuration { displayName = "Capture Time (seconds)"; typeName = "NUMBER"; defaultValue = "120"; };
+            class RAV_InitialOwner {
+                displayName = "Initial Owner";
+                typeName = "STRING";
+                class values {
+                    class Neutral { name = "Neutral"; value = "neutral"; default = 1; };
+                    class West { name = "BLUFOR"; value = "west"; };
+                    class East { name = "OPFOR"; value = "east"; };
+                    class Resistance { name = "INDEPENDENT"; value = "resistance"; };
+                };
+            };
+        };
+        class ModuleDescription: ModuleDescription {
+            description = "Defines a shared territory-control zone. Ownership is authoritative world state; each side commander maintains its own strategic picture and frontline view.";
+            sync[] = {};
+        };
+    };
+
 };

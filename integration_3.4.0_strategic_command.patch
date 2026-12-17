@@ -1,0 +1,41 @@
+diff --git a/addons/rav_commander/functions/fnc_runCommander.sqf b/addons/rav_commander/functions/fnc_runCommander.sqf
+index eb44f955..00000000 100644
+--- a/addons/rav_commander/functions/fnc_runCommander.sqf
++++ b/addons/rav_commander/functions/fnc_runCommander.sqf
+@@ -9,6 +9,11 @@
+ private _assessment = [_snapshot] call rav_fnc_assessForces;
+ private _objectives = missionNamespace getVariable ["rav_objectives", []];
+ private _contacts = [] call rav_fnc_pruneContacts;
++// Recalculate global sector control and this side's strategic picture first.
++private _strategicPictureStats = call rav_fnc_updateStrategicPicture;
+ private _objectiveAssessments = [_snapshot, _objectives, _contacts] call rav_fnc_assessObjectives;
+ private _decisions = [_objectives, _objectiveAssessments] call rav_fnc_makeTacticalDecisions;
++private _strategicPicture = missionNamespace getVariable ["rav_strategic_picture", createHashMap];
++private _strategicDoctrineStats = [_objectives, _objectiveAssessments, _decisions, _strategicPicture] call rav_fnc_applyStrategicDoctrine;
++_decisions = missionNamespace getVariable ["rav_tactical_decisions", _decisions];
+ 
+@@ -52,7 +57,9 @@
+ _state set ["lastCommanderCycleAt", diag_tickTime];
+ _state set ["lastForceAssessment", _assessment];
+ _state set ["lastObjectiveAssessments", _objectiveAssessments];
+ _state set ["lastTacticalDecisions", _decisions];
++_state set ["strategicPicture", _strategicPictureStats];
++_state set ["strategicDoctrine", _strategicDoctrineStats];
+ _state set ["plannedAssignments", count _plan];
+ _state set ["ordersIssued", _ordersIssued];
+ _state set ["objectiveCoordination", _coordination];
+diff --git a/addons/rav_commander/functions/fnc_registerObjective.sqf b/addons/rav_commander/functions/fnc_registerObjective.sqf
+index 075c13a1..00000000 100644
+--- a/addons/rav_commander/functions/fnc_registerObjective.sqf
++++ b/addons/rav_commander/functions/fnc_registerObjective.sqf
+@@ -51,8 +51,9 @@
+ private _objective = createHashMapFromArray [
+     ["id", _id],
+     ["side", _side],
+     ["position", +_position],
+     ["priority", _priority],
++    ["basePriority", _priority],
+     ["maxGroups", _maxGroups],
+     ["maxDistance", _maxDistance],
+     ["completionRadius", _completionRadius],
+     ["defenseRadius", _defenseRadius],

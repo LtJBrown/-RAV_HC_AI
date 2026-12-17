@@ -264,6 +264,37 @@ switch (_moduleType) do {
         ["Eden Supply Point module %1: %2.", [_id, if (_resultCount > 0) then {"registered"} else {"rejected"}]] call rav_fnc_log;
     };
 
+    case "DOCTRINE": {
+        private _side = [_logic getVariable ["RAV_Side", "west"]] call _sideFromText;
+        private _doctrine = _logic getVariable ["RAV_Doctrine", "AUTO"];
+        private _reservePercent = _logic getVariable ["RAV_ReservePercent", 25];
+        private _minimumReserves = _logic getVariable ["RAV_MinimumReserves", 0];
+        if ([_side, _doctrine, _reservePercent, _minimumReserves] call rav_fnc_setCommanderDoctrine) then {
+            _resultCount = 1;
+        };
+        ["Eden Strategic Doctrine applied: side=%1 doctrine=%2 reserveRetention=%3%%.", [_side, _doctrine, _reservePercent]] call rav_fnc_log;
+    };
+
+    case "SECTOR": {
+        private _id = _logic getVariable ["RAV_SectorId", ""];
+        if (_id isEqualTo "") then {
+            private _sequence = (missionNamespace getVariable ["rav_editor_sector_sequence", 0]) + 1;
+            missionNamespace setVariable ["rav_editor_sector_sequence", _sequence];
+            _id = format ["RAV_SECTOR_%1_%2", floor (diag_tickTime * 1000), _sequence];
+        };
+        private _ownerText = toLower (_logic getVariable ["RAV_InitialOwner", "neutral"]);
+        private _owner = switch (_ownerText) do {
+            case "west": {west};
+            case "east": {east};
+            case "resistance": {resistance};
+            default {sideUnknown};
+        };
+        if ([_id, getPosATL _logic, _logic getVariable ["RAV_Radius", 800], _logic getVariable ["RAV_Priority", 50], _logic getVariable ["RAV_CaptureDuration", 120], _owner] call rav_fnc_registerSector) then {
+            _resultCount = 1;
+        };
+        ["Eden Sector module %1: %2.", [_id, if (_resultCount > 0) then {"registered"} else {"rejected"}]] call rav_fnc_log;
+    };
+
     default {
         ["Unknown native Eden module type '%1'.", [_moduleType]] call rav_fnc_log;
     };

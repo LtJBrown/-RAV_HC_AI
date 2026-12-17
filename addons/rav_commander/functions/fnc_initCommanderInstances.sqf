@@ -6,6 +6,12 @@
 if (!isServer) exitWith {false};
 if (missionNamespace getVariable ["rav_commander_instances_initialized", false]) exitWith {true};
 
+// Shared control/ownership state is global campaign state; commanders retain
+// only their own strategic picture and derived frontline assessment.
+if (isNil {missionNamespace getVariable "rav_sector_control_state"}) then {
+    missionNamespace setVariable ["rav_sector_control_state", createHashMap];
+};
+
 private _stateNames = allVariables missionNamespace select {
     (_x select [0, 4]) isEqualTo "rav_" && {!([_x] call rav_fnc_isCommanderGlobalVariable)}
 };
@@ -33,6 +39,10 @@ private _sideDefinitions = [
 
     private _state = [_seed] call rav_fnc_cloneCommanderValue;
     _state = [_state, _side] call rav_fnc_filterCommanderState;
+    _state set ["rav_commander_doctrine", toUpper (_config getOrDefault ["doctrine", "AUTO"] )];
+    _state set ["rav_commander_reserve_percent", (_config getOrDefault ["reservePercent", 25]) max 0];
+    _state set ["rav_commander_minimum_reserves", floor ((_config getOrDefault ["minimumReserves", 0]) max 0)];
+    if (isNil {_state get "rav_sector_states"}) then {_state set ["rav_sector_states", createHashMap];};
 
     private _coreState = _state getOrDefault ["rav_core_state", createHashMap];
     if !(_coreState isEqualType createHashMap) then {_coreState = createHashMap;};

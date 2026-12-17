@@ -17,8 +17,10 @@ if (!isServer) exitWith {true};
     private _order = [
         "CORE",
         "COMMANDER_SETTINGS",
+        "DOCTRINE",
         "COMMANDER",
         "GROUP_CONTROL",
+        "SECTOR",
         "OBJECTIVE",
         "COMBAT_ASSET",
         "RESERVE",

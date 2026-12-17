@@ -1,0 +1,15 @@
+RAV HC AI 3.3.1 — INSTALLATION
+
+Prerequisite: install the RAV 3.3.0 independent commander source first.
+
+1. Extract this package into your RAV source tree (merge/overwrite the matching
+   files in addons/rav_commander (including script_component.hpp and $PBOPREFIX$); copy the test mission folder to your MPmissions).
+2. Build addons/rav_commander as rav_commander.pbo with Arma 3 Tools Addon Builder.
+3. Preserve the existing $PBOPREFIX$ value: z\rav\addons\commander.
+4. Load the rebuilt rav_commander PBO with the rest of RAV and CBA.
+5. Start tests/mission_three_side.Altis on a disposable dedicated server.
+6. Review the server RPT for [RAV 3.3.1 TEST] PASS or FAIL.
+
+The package is a source patch and validation mission. It does not include compiled
+PBOs. Run the multiplayer player-takeover and HC-locality checks in the mission
+README; these cannot be reliably simulated by a single-server static test.

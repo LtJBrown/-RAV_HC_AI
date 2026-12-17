@@ -1,0 +1,22 @@
+RAV HC AI 3.4.0 — INSTALLATION
+
+Prerequisites:
+- RAV 3.3.1 Commander Validation source patch applied.
+- Native RAV Eden modules from 3.2.0/3.3.0 already installed.
+
+1. Extract this package into your RAV source tree.
+2. Apply integration_3.4.0_strategic_command.patch from the repository root:
+
+     git apply integration_3.4.0_strategic_command.patch
+
+3. Copy the included addons/rav_commander and addons/rav_editor overlays over
+   the corresponding source folders.
+4. Build rav_commander.pbo and rav_editor.pbo with Arma 3 Tools Addon Builder.
+   Preserve the existing $PBOPREFIX$ values.
+5. Replace the corresponding PBOs on the server and clients; keep the same
+   RAV version on all peers.
+6. Run tests/strategic_command_smoke.sqf from the server debug console or add
+   it to the disposable three-side validation mission's server init.
+
+The package is source-only. No PBO compilation or Arma runtime validation has
+been performed in this environment.

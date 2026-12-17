@@ -1,0 +1,5 @@
+author = "RAV HC AI Development";
+onLoadName = "RAV Three-Side Validation";
+onLoadMission = "Three independent RAV commanders: BLUFOR, OPFOR, and Independent.";
+respawn = 3;
+respawnDelay = 5;

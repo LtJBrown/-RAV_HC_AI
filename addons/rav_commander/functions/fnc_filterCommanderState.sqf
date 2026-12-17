@@ -1,4 +1,4 @@
-/* Split the initial mission-wide registries into one side's first state image. */
+/* Split initial registries into one side's state image. Intelligence is strictly observer-side scoped. */
 params [["_state", createHashMap, [createHashMap]], ["_side", sideUnknown, [west]]];
 if !(_state isEqualType createHashMap) exitWith {createHashMap};
 
@@ -9,11 +9,12 @@ if (_objectives isEqualType []) then {
     }];
 };
 
+// Unscoped legacy reports are not copied into every side's picture. A mission
+// must explicitly identify the observing side when independent commanders run.
 private _contacts = _state getOrDefault ["rav_intel_contacts", []];
 if (_contacts isEqualType []) then {
     _state set ["rav_intel_contacts", _contacts select {
-        private _observerSide = _x getOrDefault ["observerSide", sideUnknown];
-        _observerSide isEqualTo sideUnknown || {_observerSide isEqualTo _side}
+        (_x getOrDefault ["observerSide", sideUnknown]) isEqualTo _side
     }];
 };
 
@@ -31,17 +32,10 @@ if (_contacts isEqualType []) then {
         _state set [_variableName, _filtered];
     };
 } forEach [
-    "rav_combat_assets",
-    "rav_reinforcement_reserves",
-    "rav_transport_assets",
-    "rav_supply_points",
-    "rav_vehicle_recovery_assets",
-    "rav_commander_assignments",
-    "rav_combat_support_requests",
-    "rav_reinforcement_requests",
-    "rav_transport_requests",
-    "rav_supply_requests",
-    "rav_supply_deliveries"
+    "rav_combat_assets", "rav_reinforcement_reserves", "rav_transport_assets",
+    "rav_supply_points", "rav_vehicle_recovery_assets", "rav_commander_assignments",
+    "rav_combat_support_requests", "rav_reinforcement_requests", "rav_transport_requests",
+    "rav_supply_requests", "rav_supply_deliveries"
 ];
 
 if (isNil {_state get "rav_objectives"}) then {_state set ["rav_objectives", []];};
@@ -52,5 +46,8 @@ if (isNil {_state get "rav_reinforcement_reserves"}) then {_state set ["rav_rein
 if (isNil {_state get "rav_transport_assets"}) then {_state set ["rav_transport_assets", createHashMap];};
 if (isNil {_state get "rav_supply_points"}) then {_state set ["rav_supply_points", createHashMap];};
 if (isNil {_state get "rav_vehicle_recovery_assets"}) then {_state set ["rav_vehicle_recovery_assets", createHashMap];};
-{ if (isNil {_state get _x}) then {_state set [_x, createHashMap];}; } forEach ["rav_combat_support_requests", "rav_reinforcement_requests", "rav_transport_requests", "rav_supply_requests", "rav_supply_deliveries"];
+{ if (isNil {_state get _x}) then {_state set [_x, createHashMap];}; } forEach [
+    "rav_combat_support_requests", "rav_reinforcement_requests", "rav_transport_requests",
+    "rav_supply_requests", "rav_supply_deliveries"
+];
 _state

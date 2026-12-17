@@ -8,6 +8,7 @@ class CfgPatches {
         requiredVersion = 2.14;
         requiredAddons[] = {"rav_core", "rav_transport", "rav_logistics"};
         author = "RAV HC AI Development";
+        version = "3.4.0";
     };
 };
 
@@ -16,6 +17,10 @@ class CfgFunctions {
         class commander {
             file = "\z\rav\addons\commander\functions";
             class registerObjective {};
+            class registerSector {};
+            class setCommanderDoctrine {};
+            class updateStrategicPicture {};
+            class applyStrategicDoctrine {};
             class unregisterObjective {};
             class assessForces {};
             class buildPlan {};
@@ -68,6 +73,16 @@ class CfgFunctions {
             class pruneContacts {};
             class assessObjectives {};
             class makeTacticalDecisions {};
+            class cloneCommanderValue {};
+            class enterCommanderInstance {};
+            class exitCommanderInstance {};
+            class filterCommanderState {};
+            class initCommanderInstances {};
+            class isCommanderGlobalVariable {};
+            class runAllCommanders {};
+            class runCommanderInstance {};
+            class withCommanderInstance {};
+            class validateCommanderIsolation {};
         };
     };
 };
