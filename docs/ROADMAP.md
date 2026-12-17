@@ -232,3 +232,25 @@
 - [x] Add diagnostics and a mission smoke test.
 - [ ] Validate vehicle crew locality, modded vehicle roles, and request recovery in Arma.
 - [ ] Add actual artillery, aviation, and fire-support execution adapters in later milestones.
+
+
+## Milestone 2.0.0 — Combined-arms combat execution (source implemented; runtime validation pending)
+- [x] Separate combat-asset deployability from engagement readiness.
+- [x] Preserve bounded live hostile entity references from the automatic AI sensor pipeline.
+- [x] Require the assigned weapon operator to independently know the hostile entity.
+- [x] Require current VIEW visibility, role/category compatibility, and range before issuing direct-fire orders.
+- [x] Issue bounded `doTarget`/`doFire` orders to the selected local weapon operator.
+- [x] Add per-asset target cooldowns and a three-order-per-cycle limit.
+- [x] Add mission-level live-fire disable switch, diagnostics, and a smoke test that defaults fire off.
+- [ ] Validate vehicle turrets, gunner/commander assignment, ammo reporting, and target knowledge across vanilla/RHS/CUP vehicles.
+- [ ] Validate anti-air target selection and weapon behavior with dedicated test missions.
+- [ ] Implement separate artillery and aviation fire-support adapters after their mission-specific interface contracts are defined.
+
+
+## Milestone 2.0.1 — Combat engagement hardening
+- [x] Centralize live target validation for current and retained targets.
+- [x] Clear a previous engagement immediately when its target, operator, vehicle, knowledge, visibility, range, or role compatibility becomes invalid.
+- [x] Preserve target-switch cooldown only while the old engagement remains valid.
+- [x] Clear retained object references on request release and deferred locality cleanup.
+- [x] Diagnose ENGAGING records missing valid target/operator/vehicle references.
+- [ ] Validate target switching, turret operator changes, and cease-fire behavior in Arma on dedicated server.

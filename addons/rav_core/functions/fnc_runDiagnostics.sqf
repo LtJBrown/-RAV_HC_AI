@@ -331,6 +331,64 @@ private _validCombatRequestStatuses = ["QUEUED", "DEPLOYING", "ON_STATION", "WAI
     if ((_request getOrDefault ["priority", -1]) < 0 || {(_request getOrDefault ["priority", 101]) > 100}) then {
         _warnings pushBack format ["Combat-support request %1 has priority outside 0..100.", _requestId];
     };
+    private _engagementStatus = _request getOrDefault ["engagementStatus", "NOT_STARTED"];
+    private _validEngagementStatuses = ["NOT_STARTED", "DISABLED_BY_MISSION", "ASSET_MISSING", "WAITING_FOR_FRESH_CONTACT", "NO_AMMUNITION", "NO_LOCAL_WEAPON_OPERATOR", "LIMITED_MOBILITY_OR_DAMAGE", "NO_LOCAL_OPERATIONAL_CREWED_VEHICLE", "NULL_GROUP", "GROUP_NOT_LOCAL", "NO_LIVING_UNITS", "PLAYER_GROUP", "INFANTRY_OR_GENERAL_ASSET_NO_VEHICLE_WEAPON_PLATFORM", "WAITING_FOR_SENSOR_ENTITY", "NOT_KNOWN_BY_OPERATOR", "OUT_OF_RANGE", "NO_LINE_OF_SIGHT", "TARGET_SWITCH_COOLDOWN", "ENGAGING", "ASSET_NOT_ON_STATION", "ROLE_CATEGORY_MISMATCH", "NOT_HOSTILE", "TARGET_NOT_ALIVE", "VEHICLE_UNAVAILABLE", "OPERATOR_UNAVAILABLE", "OPERATOR_NOT_IN_VEHICLE", "INVALID_TARGET", "INVALID_TARGET_TYPE", "INVALID_OPERATOR_TYPE", "INVALID_VEHICLE_TYPE", "ORDER_BUDGET_WAIT"];
+    if !(_engagementStatus in _validEngagementStatuses) then {
+        _warnings pushBack format ["Combat-support request %1 has unknown engagement status %2.", _requestId, _engagementStatus];
+    };
+    if (_engagementStatus isEqualTo "ENGAGING") then {
+        private _engagedTargetId = _request getOrDefault ["engagedTargetId", ""];
+        private _engagedTarget = _request getOrDefault ["engagedTarget", objNull];
+        private _engagedOperator = _request getOrDefault ["engagedOperator", objNull];
+        private _engagedVehicle = _request getOrDefault ["engagedVehicle", objNull];
+        if (_engagedTargetId isEqualTo "") then {
+            _warnings pushBack format ["Combat-support request %1 is ENGAGING without an engaged target ID.", _requestId];
+        };
+        private _targetIsObject = _engagedTarget isEqualType objNull;
+        private _operatorIsObject = _engagedOperator isEqualType objNull;
+        private _vehicleIsObject = _engagedVehicle isEqualType objNull;
+        if (!_targetIsObject) then {
+            _warnings pushBack format ["Combat-support request %1 has a retained target reference with the wrong type.", _requestId];
+        } else {
+            if (isNull _engagedTarget || {!alive _engagedTarget}) then {
+                _warnings pushBack format ["Combat-support request %1 is ENGAGING but its retained target is null or dead.", _requestId];
+            } else {
+                private _actualTargetId = netId _engagedTarget;
+                if (_actualTargetId isEqualTo "") then {_actualTargetId = str _engagedTarget};
+                if (_actualTargetId isNotEqualTo _engagedTargetId) then {
+                    _warnings pushBack format ["Combat-support request %1 retained target reference does not match its target ID.", _requestId];
+                };
+                if ((_request getOrDefault ["side", sideUnknown]) isEqualTo (side _engagedTarget)) then {
+                    _warnings pushBack format ["Combat-support request %1 is ENGAGING a target on its own side.", _requestId];
+                };
+            };
+        };
+        if (!_operatorIsObject) then {
+            _warnings pushBack format ["Combat-support request %1 has a retained weapon-operator reference with the wrong type.", _requestId];
+        } else {
+            if (isNull _engagedOperator || {!alive _engagedOperator}) then {
+                _warnings pushBack format ["Combat-support request %1 is ENGAGING without a living retained weapon operator.", _requestId];
+            } else {
+                if (!local _engagedOperator) then {
+                    _warnings pushBack format ["Combat-support request %1 is ENGAGING but its retained weapon operator is not local.", _requestId];
+                };
+                if (_vehicleIsObject && {!isNull _engagedVehicle} && {(vehicle _engagedOperator) isNotEqualTo _engagedVehicle}) then {
+                    _warnings pushBack format ["Combat-support request %1 retained weapon operator is no longer in its recorded vehicle.", _requestId];
+                };
+            };
+        };
+        if (!_vehicleIsObject) then {
+            _warnings pushBack format ["Combat-support request %1 has a retained vehicle reference with the wrong type.", _requestId];
+        } else {
+            if (isNull _engagedVehicle || {!alive _engagedVehicle}) then {
+                _warnings pushBack format ["Combat-support request %1 is ENGAGING without a living retained vehicle.", _requestId];
+            } else {
+                if (!local _engagedVehicle) then {
+                    _warnings pushBack format ["Combat-support request %1 is ENGAGING but its retained vehicle is not local.", _requestId];
+                };
+            };
+        };
+    };
     if (_status in ["QUEUED", "DEPLOYING", "ON_STATION", "WAIT_LOCALITY"] && {!((_request getOrDefault ["role", ""]) in _validCombatRoles)}) then {
         _warnings pushBack format ["Combat-support request %1 has an invalid role.", _requestId];
     };
@@ -342,6 +400,15 @@ _counts set ["combatSupportAssetsOnStation", _combatAssetOnStation];
 _counts set ["combatSupportRequests", count _combatRequests];
 _counts set ["combatSupportRequestsActive", _combatRequestActive];
 _counts set ["combatSupportRequestsFailed", _combatRequestFailed];
+private _engagementStatusCounts = createHashMap;
+{
+    private _request = _combatRequests get _x;
+    private _engagementStatus = _request getOrDefault ["engagementStatus", "NOT_STARTED"];
+    _engagementStatusCounts set [_engagementStatus, (_engagementStatusCounts getOrDefault [_engagementStatus, 0]) + 1];
+} forEach (keys _combatRequests);
+_counts set ["combatEngagementStatusCounts", _engagementStatusCounts];
+private _liveFireEnabled = missionNamespace getVariable ["rav_combat_support_live_fire", true];
+_counts set ["combatSupportLiveFireEnabled", _liveFireEnabled];
 
 private _positioningStats = missionNamespace getVariable ["rav_positioning_cycle_stats", createHashMap];
 private _positionCache = missionNamespace getVariable ["rav_tactical_position_cache", createHashMap];

@@ -30,6 +30,10 @@ if (count _asset > 0) then {
         _asset set ["status", "RELEASE_PENDING"];
         _assets set [_assetId, _asset];
     } else {
+        [_group, _request getOrDefault ["engagedOperator", objNull], _request getOrDefault ["engagedVehicle", objNull]] call rav_fnc_clearCombatSupportEngagement;
+        {
+            _request deleteAt _x;
+        } forEach ["engagedTarget", "engagedTargetId", "engagedTargetCategory", "engagedOperator", "engagedVehicle"];
         if (!isNull _group) then {
             [_group, true, _asset getOrDefault ["originalWaypoint", -1]] call rav_fnc_clearCombatSupportWaypoint;
             private _original = _asset getOrDefault ["originalPosture", []];
@@ -66,6 +70,9 @@ if (count _asset > 0) then {
         _request set ["assetId", ""];
     };
 } else {
+    {
+        _request deleteAt _x;
+    } forEach ["engagedTarget", "engagedTargetId", "engagedTargetCategory", "engagedOperator", "engagedVehicle"];
     _request set ["status", _terminalStatus];
     _request set ["releaseReason", _reason];
     _request set ["releasedAt", diag_tickTime];

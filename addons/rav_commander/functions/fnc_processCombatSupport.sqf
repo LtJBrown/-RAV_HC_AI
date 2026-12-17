@@ -17,7 +17,7 @@ private _objectives = missionNamespace getVariable ["rav_objectives", []];
 private _stats = createHashMapFromArray [
     ["allocated", 0], ["deploying", 0], ["onStation", 0], ["waitingLocality", 0],
     ["expired", 0], ["failed", 0], ["released", 0], ["waypointsIssued", 0],
-    ["routeEvaluations", 0], ["retasked", 0]
+    ["routeEvaluations", 0], ["retasked", 0], ["readinessRejected", 0]
 ];
 private _terminalStatuses = ["RELEASED", "COMPLETE", "EXPIRED", "CANCELLED", "FAILED", "UNREGISTERED"];
 {
@@ -37,6 +37,10 @@ private _terminalStatuses = ["RELEASED", "COMPLETE", "EXPIRED", "CANCELLED", "FA
         private _asset = _assets getOrDefault [_assetId, createHashMap];
         private _group = _asset getOrDefault ["group", grpNull];
         if (count _asset isEqualTo 0 || {isNull _group}) then {
+            [_group, _request getOrDefault ["engagedOperator", objNull], _request getOrDefault ["engagedVehicle", objNull]] call rav_fnc_clearCombatSupportEngagement;
+            {
+                _request deleteAt _x;
+            } forEach ["engagedTarget", "engagedTargetId", "engagedTargetCategory", "engagedOperator", "engagedVehicle"];
             if (count _asset > 0) then {
                 _asset set ["status", "LOST"];
                 if (_asset getOrDefault ["unregisterPending", false]) then {
@@ -52,6 +56,10 @@ private _terminalStatuses = ["RELEASED", "COMPLETE", "EXPIRED", "CANCELLED", "FA
             _requests set [_requestId, _request];
         } else {
             if (local _group) then {
+                [_group, _request getOrDefault ["engagedOperator", objNull], _request getOrDefault ["engagedVehicle", objNull]] call rav_fnc_clearCombatSupportEngagement;
+                {
+                    _request deleteAt _x;
+                } forEach ["engagedTarget", "engagedTargetId", "engagedTargetCategory", "engagedOperator", "engagedVehicle"];
                 [_group, true, _asset getOrDefault ["originalWaypoint", -1]] call rav_fnc_clearCombatSupportWaypoint;
                 private _original = _asset getOrDefault ["originalPosture", []];
                 if (count _original >= 4) then {
@@ -117,7 +125,9 @@ _queue sort true;
             private _candidateGroup = _candidate getOrDefault ["group", grpNull];
             private _candidateRole = _candidate getOrDefault ["role", "GENERAL"];
             private _rolePenalty = if (_candidateRole isEqualTo _role) then {0} else {
-                if (_candidateRole isEqualTo "GENERAL") then {12} else {
+                if (_candidateRole isEqualTo "GENERAL") then {
+                    if (count (_candidate getOrDefault ["vehicles", []]) > 0) then {12} else {1e6}
+                } else {
                     if (_role isEqualTo "ARMOR" && {_candidateRole isEqualTo "MECHANIZED"}) then {8} else {
                         if (_role isEqualTo "ANTI_ARMOR" && {_candidateRole isEqualTo "ARMOR"}) then {8} else {1e6}
                     }
@@ -131,12 +141,20 @@ _queue sort true;
                 {{alive _x} count units _candidateGroup > 0} &&
                 {{isPlayer _x} count units _candidateGroup isEqualTo 0}
             ) then {
-                private _distance = (getPosATL (leader _candidateGroup)) distance2D (_request get "targetPosition");
-                private _maxRange = _candidate getOrDefault ["engagementRange", 1800];
-                if (_distance <= _maxRange) then {
-                    private _score = (_candidate getOrDefault ["priority", 50]) + (_request getOrDefault ["priority", 50]) - (_distance / 1000) - _rolePenalty;
-                    if (_score > _bestScore) then {_bestScore = _score; _bestId = _candidateId; _bestAsset = _candidate};
+                private _readiness = [_candidate] call rav_fnc_assessCombatAssetReadiness;
+                _candidate set ["lastReadiness", _readiness];
+                if (_readiness getOrDefault ["canDeploy", false]) then {
+                    private _distance = (getPosATL (leader _candidateGroup)) distance2D (_request get "targetPosition");
+                    private _maxRange = _candidate getOrDefault ["engagementRange", 1800];
+                    if (_distance <= _maxRange) then {
+                        private _readinessBonus = if (_readiness getOrDefault ["canEngage", false]) then {8} else {0};
+                        private _score = (_candidate getOrDefault ["priority", 50]) + (_request getOrDefault ["priority", 50]) + _readinessBonus - (_distance / 1000) - _rolePenalty;
+                        if (_score > _bestScore) then {_bestScore = _score; _bestId = _candidateId; _bestAsset = _candidate};
+                    };
+                } else {
+                    _stats set ["readinessRejected", (_stats get "readinessRejected") + 1];
                 };
+                _assets set [_candidateId, _candidate];
             };
         } forEach (keys _assets);
         if (_bestId isNotEqualTo "") then {

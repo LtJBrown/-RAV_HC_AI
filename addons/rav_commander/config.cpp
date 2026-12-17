@@ -44,6 +44,10 @@ class CfgFunctions {
             class clearCombatSupportWaypoint {};
             class releaseCombatSupport {};
             class processCombatSupport {};
+            class clearCombatSupportEngagement {};
+            class assessCombatAssetReadiness {};
+            class assessCombatSupportTarget {};
+            class executeCombatSupport {};
             class runCommander {};
             class reportContact {};
             class scanContacts {};

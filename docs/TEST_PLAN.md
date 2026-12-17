@@ -221,3 +221,33 @@ The smoke test checks decision-state transitions only. Waypoint movement, terrai
 10. Expire, cancel, complete, and manually release active requests. Confirm RAV support waypoints are removed, original group settings and current mission waypoint are restored, and the asset becomes AVAILABLE when still viable.
 11. Run diagnostics with valid and deliberately corrupted asset/request records. Confirm unknown roles/statuses, missing groups/assets, and inconsistent IDs produce warnings.
 12. Run `[] execVM "tests\combined_arms_support_smoke.sqf";` on a dedicated server and record the returned HashMap plus server RPT.
+
+
+## Milestone 2.0.0 combined-arms combat execution regression
+
+1. Register a server-local AI tank crew with a live vehicle, local crew, fuel above 0.08, damage below 0.85, and ammunition. Confirm readiness returns `canDeploy=true` and `canEngage=true`.
+2. Repeat with empty ammunition, missing gunner/commander/driver weapon operator, low fuel, high damage, non-local vehicle, and player-containing crew. Confirm deployability/engagement readiness reasons are specific and no unsafe fire order is issued.
+3. Generate an AI_SENSOR contact through a friendly observer and confirm the contact contains only live observed hostile entity references with side matching the contact. Confirm the 24-entity cap.
+4. Create a coordinate-only mission contact using the legacy seven-argument and twelve-argument `rav_fnc_reportContact` forms. Confirm it remains valid but has no `knownEntities` and cannot trigger direct fire.
+5. Place a registered support asset ON_STATION with a hostile entity in its fresh contact. Confirm no `doFire` order unless the assigned weapon operator independently knows the target at or above 1.5 and current VIEW visibility is at least 0.10.
+6. Test friendly, dead, null, stale, out-of-range, and role-incompatible target entities. Confirm none receives an order.
+7. Confirm ANTI_AIR only accepts AIR; ANTI_ARMOR and ARMOR accept ARMORED/GROUND_VEHICLE; MECHANIZED accepts ground threats/infantry; GENERAL accepts any hostile classification but still requires all visibility/knowledge/readiness checks.
+8. Confirm no more than three engagement orders are issued per commander cycle and an assigned asset does not reissue the same target order before its 25-second cooldown. Target switching must respect the 8-second cooldown.
+9. Set `rav_combat_support_live_fire=false`; confirm support assets still deploy and status is `DISABLED_BY_MISSION`, with zero fire orders.
+10. Release an actively engaging asset. Confirm original combat mode/behavior/speed/formation are restored and no RAV support waypoint remains.
+11. Run diagnostics with valid and corrupted engagement status/target records; confirm invalid states are reported.
+12. Run `tests/combat_execution_smoke.sqf`; live fire is disabled by default and should only be enabled in a controlled disposable mission with a dedicated target.
+
+Capture the intel contact records, asset readiness map, engagement request status, server RPT, vehicle crew/turret state, and observed target knowledge. PBO compilation, actual firing, target classification, and all dedicated-server scenarios remain unverified by the source build.
+
+
+## Milestone 2.0.1 combat engagement hardening regression
+1. Confirm `rav_fnc_assessCombatSupportTarget` rejects `objNull`, dead targets, friendly targets, unsupported categories, non-local operators/vehicles, operators outside the assigned vehicle, unknown targets, out-of-range targets, and targets without current VIEW visibility.
+2. Start an engagement against a valid AI_SENSOR entity. Destroy the target and confirm the retained engagement is cleared in the next commander cycle without waiting for target-switch cooldown.
+3. Move the target behind terrain/obstacles and confirm the engagement is cleared when VIEW visibility falls below the threshold.
+4. Change the selected gunner/operator or vehicle while an engagement is active; confirm the old operator receives the target-focus reset and the new operator is revalidated before firing.
+5. Present a second valid target while the first target remains valid. Confirm the old target is retained during the 8-second switch cooldown, then the new target is engaged.
+6. Make the old target invalid while a second target is valid. Confirm the old engagement is cleared and the new target can be selected without waiting the target-switch cooldown.
+7. Move the support request away from ON_STATION or set `rav_combat_support_live_fire = false`; confirm engagement focus is cleared.
+8. Release a request and verify `engagedTarget`, operator, and vehicle object references are removed from the retained request record.
+9. Run `tests/combat_execution_smoke.sqf` with live fire disabled, then inspect diagnostics for orphaned ENGAGING records.

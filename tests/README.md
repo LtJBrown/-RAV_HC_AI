@@ -53,3 +53,12 @@ Do not test on a live operation server until the complete scenario passes in a d
 ## Combined-arms support smoke test (1.9.0)
 
 Set `rav_test_combat_objective_id`, `rav_test_armor_group`, and `rav_test_target_position` to an active objective, a server-local AI group registered as a mission-placed combat-support platform, and a known/last-known target position. Run `[] execVM "tests\combined_arms_support_smoke.sqf";` on the dedicated server. Inspect `rav_test_combined_arms_result` and the server RPT. The test registers, queues, processes, releases, and unregisters one support asset; run it only in a disposable mission.
+
+
+## 2.0.0 combined-arms combat execution smoke test
+
+`tests/combat_execution_smoke.sqf` checks readiness assessment, optional sensor-backed entity storage, request integration, bounded executor telemetry, and cleanup. Set `rav_test_combat_objective_id`, `rav_test_armor_group`, and `rav_test_target_position`. Optionally set `rav_test_target_entity` to a hostile entity. The test disables live fire by default; only set `rav_test_enable_live_fire = true` in a controlled disposable mission when the supplied gunner can see the target and you explicitly want a fire order. It does not replace weapon/turret compatibility and dedicated-server regression tests.
+
+
+### Combat execution smoke test (2.0.1)
+Run `tests/combat_execution_smoke.sqf` on the dedicated server in a disposable mission. It checks readiness map shape, `objNull` and malformed entity-reference rejection, bounded direct-fire order counts, presence of stale-engagement telemetry, coordinate-only no-fire behavior (when live fire is deliberately enabled), and retained target-reference cleanup on release. Live fire is off by default in this test; only set `rav_test_enable_live_fire = true` when deliberately validating a suitable target and crew in a controlled range.

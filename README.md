@@ -2,7 +2,7 @@
 
 **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander framework informed by NR6-HAL.
 
-## Current development status — 1.9.0 combined-arms support coordination
+## Current development status — 2.0.1 combat engagement hardening
 
 RAV is a modular, server-authoritative AI command framework. This is an active development build, not a complete NR6-HAL replacement and not a production-verified release.
 
@@ -38,18 +38,20 @@ RAV is a modular, server-authoritative AI command framework. This is an active d
 - Mission-registered combined-arms support assets with ARMOR, ANTI_ARMOR, ANTI_AIR, MECHANIZED, and GENERAL roles.
 - Manual support-request API plus automatic requests generated from recent side-scoped ARMORED, AIR, and GROUND_VEHICLE intelligence tracks when a compatible asset is registered.
 - Priority-based support asset allocation, terrain-aware staging positions, sampled approach-risk selection, and DEPLOYING / ON_STATION / WAIT_LOCALITY lifecycle tracking.
+- Controlled direct-fire execution against live entities carried by fresh AI_SENSOR contacts, with readiness, role/category, operator AI-group knowledge (queried with `knowsAbout`), current visibility, and range checks.
+- Retained engagements are revalidated every commander cycle; target/operator/platform changes clear stale focus immediately, target-switch cooldown is honored only while the prior target remains valid, and same-target orders are refreshed after their reissue interval.
 - Safe support release with tagged-waypoint cleanup and restoration of the support group's original behavior, combat mode, speed, formation, and previous current waypoint.
 - Mutual-exclusion checks prevent a registered combat-support group from also being assigned as a reserve, transport crew, or ordinary objective group.
 - Existing ground transport registration and passenger movement state machine.
 - Supply point stock ledgers, prioritized stock requests, ground supply-delivery tasking, failed-delivery reconciliation, and explicit stock-backed service calls.
-- On-demand diagnostics including objective assignment state counts, coordinated-role integrity, objective-operation phases, and warnings.
+- On-demand diagnostics including objective assignment state counts, coordinated-role integrity, objective-operation phases, retained combat-engagement validation, and warnings.
 
 ### Important limitations
 - The NR6-HAL compatibility addon remains a scaffold; legacy module classes, `NR6_fnc_*` entry points, and legacy globals are not mapped yet.
 - Headless-client locality handoff is not implemented. Groups that leave server locality enter `WAIT_LOCALITY`; RAV will not remote-command them.
 - Player-containing groups are excluded from autonomous tasking. A player joining an assigned group causes RAV to release that assignment when safe cleanup is possible.
 - Reconnaissance uses Arma AI target knowledge and last-known positions; it is not a magical sensor.
-- Tactical doctrine remains bounded. Approach evaluation and stalled-route recovery sample straight-line corridor segments; they are not engine pathfinding, road-network routing, or a guarantee that AI can traverse the route. The route-risk visibility model treats hostile last-known contact coordinates as approximate observation points; it does not inspect live hostile positions. SUPPORT selects a candidate with approximate line of sight to the last-known track, but this is not an actual enemy sighting, fire-control solution, suppressive-fire command, or guarantee of weapon effectiveness. Ballistics, optics, weather, firing arcs, building firing positions, artillery, CAS, and air tasking are not implemented. When no suitable candidate is found, RAV falls back to a terrain-adjusted support position and records the no-LOS result. Combined-arms support currently stages mission-registered AI groups to support positions; it does not issue direct-fire orders, artillery missions, CAS, aviation tasking, weapon-specific engagement logic, or HC handoff.
+- Tactical doctrine remains bounded. Approach evaluation and stalled-route recovery sample straight-line corridor segments; they are not engine pathfinding, road-network routing, or a guarantee that AI can traverse the route. The route-risk visibility model treats hostile last-known contact coordinates as approximate observation points; it does not inspect live hostile positions. SUPPORT selects a candidate with approximate line of sight to the last-known track, but this is not an actual enemy sighting, fire-control solution, suppressive-fire command, or guarantee of weapon effectiveness. Ballistics, optics, weather, firing arcs, artillery, CAS, and air tasking are not implemented. When no suitable candidate is found, RAV falls back to a terrain-adjusted support position and records the no-LOS result. Combined-arms support now includes bounded direct-fire orders from registered local AI vehicle assets, but not artillery missions, CAS, aviation tasking, weapon-specific ammunition classification, or HC handoff.
 - Objective-operation phases describe RAV tasking/progress only. They do not infer capture, ownership, or mission completion; mission logic remains responsible for those states.
 - Terrain sampling is bounded to 17 candidates per uncached request and cached for 30 minutes; first-time selection can still add server work when many groups receive new or changed tasks.
 - Reinforcements require mission-registered reserve groups; the system does not spawn new units.
@@ -202,6 +204,13 @@ On the server, run:
 ```
 
 The result is returned as a HashMap and stored in `missionNamespace` as `rav_last_diagnostics`. Diagnostics are read-only and do not replace runtime testing.
+
+
+## Combined-arms combat execution (2.0.0)
+
+RAV can now issue bounded direct-fire support orders from an ON_STATION registered vehicle asset, but only against live entity references carried by a fresh AI_SENSOR contact. The assigned weapon operator's AI group must know the target (`knowsAbout` threshold; Arma evaluates unit knowledge at group scope), and the target must be currently visible through the VIEW visibility check, it must be hostile, category-compatible with the asset role, and within the configured role/range limit. Coordinate-only mission reports do not supply object references and cannot trigger fire orders. `rav_combat_support_live_fire` defaults to `true`; set it to `false` to disable RAV direct-fire orders while retaining asset deployment and diagnostics. This system does not issue artillery missions, CAS, aircraft flight tasking, or remote commands to non-local groups.
+
+Asset readiness is split into deployability and engagement readiness. An asset may be able to deploy but not engage due to ammunition, crew, fuel, damage, or weapon-operator limitations. Readiness and engagement status are available through `rav_core_state` and the read-only diagnostics. Run `tests/combat_execution_smoke.sqf` in a disposable mission; live fire is opt-in for that test only.
 
 ## Validation status
 
