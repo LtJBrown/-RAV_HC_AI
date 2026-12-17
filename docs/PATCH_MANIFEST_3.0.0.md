@@ -1,37 +1,36 @@
-# Patch Manifest — RAV_HC_AI 3.0.0
+# RAV HC AI 3.0.0 — maintenance patch manifest
 
-Overlay patch for `LtJBrown/-RAV_HC_AI`. Extract into the project root and preserve paths. Only files added or modified for this milestone are included.
+Overlay for repository `LtJBrown/-RAV_HC_AI`, branch `main`, inspected baseline commit `291ab1f3d734032792f99e1054056cb5d06bfdee`.
 
 ## Full-file replacements
+- `addons/rav_core/XEH_preInit.sqf`
+- `addons/rav_core/functions/fnc_preInit.sqf`
+- `addons/rav_commander/config.cpp`
 - `addons/rav_logistics/config.cpp`
-- `addons/rav_logistics/functions/fnc_manageSupplyNetwork.sqf`
-- `addons/rav_logistics/functions/fnc_getSupplyReadinessReport.sqf`
-- `addons/rav_logistics/functions/fnc_processSupplyDeliveries.sqf`
-- `mod.cpp`
+- `addons/rav_transport/functions/fnc_unregisterTransport.sqf`
+- `addons/rav_transport/functions/fnc_releaseTransport.sqf`
+- `docs/ADDON_BUILDER_GUIDE.md`
 
 ## New files
-- `addons/rav_logistics/functions/fnc_isSupplyDeliveryPhaseTimedOut.sqf`
-- `tests/logistics_command_control_smoke.sqf`
-- `docs/OPERATIONAL_LOGISTICS_3.0.md`
-- `docs/CHANGELOG_MILESTONE_3.0.0.md`
+- `docs/RELEASE_NOTES_3.0.0.md`
+- `docs/CHANGELOG_MAINTENANCE_3.0.0.md`
 - `docs/PATCH_MANIFEST_3.0.0.md`
+- `tests/release_integrity_smoke.sqf`
 
-## Existing-file patch
-- `integration_3.0.0.patch` updates `addons/rav_commander/functions/fnc_runCommander.sqf` to call the supply planner, advance deliveries, publish readiness, and store both outputs in `rav_core_state`.
-
-## Baseline
-- Repository: `LtJBrown/-RAV_HC_AI`
-- Branch: `main`
-- Baseline commit: `882caf6633ccb88d09fd47be066e6b444a529bc3`
-- The inspected HEAD contains the 2.9.0 watchdog helper, smoke test, documentation, and integration patch as files, but the 2.9.0 integration is not applied to the live commander/config/delivery processor. `mod.cpp` still reports 2.6.0.
+## Unified-diff integration
+Apply `integration_3.0.0_maintenance.patch` from the repository root. It updates:
+- `addons/rav_commander/functions/fnc_runCommander.sqf` — live logistics planner/report calls and commander-state publication.
+- `README.md` — current release marker and source/runtime status.
+- `docs/ARCHITECTURE.md` — passenger/supply delivery state machine descriptions.
+- `docs/ROADMAP.md` — current 3.0.0 implementation and validation status.
 
 ## Installation
-1. Extract the ZIP into the existing project root, overwriting only the listed full-file replacements.
-2. From the repository root, run `git apply integration_3.0.0.patch`.
-3. Rebuild the logistics and commander PBOs.
-4. Confirm `mod.cpp` reports `3.0.0`.
-5. Run `tests/logistics_command_control_smoke.sqf` on a disposable dedicated-server mission.
-6. Validate dispatch priority, source reserves, convoy phases, cargo movement, timeouts, and manual stock reconciliation in-game.
+1. Extract this overlay into the repository root, overwriting only the listed full-file replacements.
+2. Run `git apply integration_3.0.0_maintenance.patch` from the repository root.
+3. Rebuild all seven addon PBOs using `docs/ADDON_BUILDER_GUIDE.md`.
+4. Run `tests/release_integrity_smoke.sqf` on a disposable dedicated-server mission.
+5. Run the existing logistics and commander smoke tests.
+6. Validate passenger transport, supply convoy movement, failed delivery reconciliation, combat support, recovery platforms, and locality handling on the real mod set.
 
 ## Validation limits
-Static and archive checks only. No Arma Addon Builder compiler or dedicated-server runtime was available during this build. The smoke test must be run in Arma and is not represented as already passed.
+The overlay was checked against source excerpts from the baseline and for archive/patch structure. No PBO build or in-game runtime test was performed in this environment.

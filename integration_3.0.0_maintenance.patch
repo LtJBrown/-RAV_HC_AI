@@ -1,0 +1,70 @@
+diff --git a/addons/rav_commander/functions/fnc_runCommander.sqf b/addons/rav_commander/functions/fnc_runCommander.sqf
+--- a/addons/rav_commander/functions/fnc_runCommander.sqf
++++ b/addons/rav_commander/functions/fnc_runCommander.sqf
+@@ -47,4 +47,7 @@
+ private _transportChanges = call rav_fnc_processTransport;
+ private _supplyRequestsFulfilled = call rav_fnc_processSupplyRequests;
++// Plan priority-aware replenishment before advancing physical supply convoys.
++private _supplyNetworkState = call rav_fnc_manageSupplyNetwork;
+ private _supplyDeliveryChanges = call rav_fnc_processSupplyDeliveries;
++private _supplyReadinessReport = call rav_fnc_getSupplyReadinessReport;
+ 
+@@ -102,4 +105,6 @@
+ _state set ["transportStateChanges", _transportChanges];
+ _state set ["supplyRequestsFulfilled", _supplyRequestsFulfilled];
+ _state set ["supplyDeliveryStateChanges", _supplyDeliveryChanges];
++_state set ["supplyNetworkState", _supplyNetworkState];
++_state set ["supplyReadinessReport", _supplyReadinessReport];
+ missionNamespace setVariable ["rav_core_state", _state];
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3,5 +3,11 @@
+ **Revamped Artificial Leader** — a compatibility-first Arma 3 AI commander framework informed by NR6-HAL.
+ 
+-## Current development status — 2.0.1 combat engagement hardening
++## Current source milestone — 3.0.0 Operational Logistics Command and Control
++
++3.0.0 adds priority-aware automated supply planning, source-stock commitment accounting, delivery phase timeouts, expanded readiness reporting, and live commander-cycle logistics integration. See [docs/RELEASE_NOTES_3.0.0.md](docs/RELEASE_NOTES_3.0.0.md) for the current feature inventory and limitations.
++
++The `mod.cpp` and core pre-init version metadata identify this source milestone as `3.0.0`. The release remains pending Addon Builder compilation and in-game validation; it is not represented as a runtime-certified or drop-in NR6-HAL replacement.
++
++## Current implementation status — 3.0.0 source; runtime validation pending
+ 
+ RAV is a modular, server-authoritative AI command framework. This is an active development build, not a complete NR6-HAL replacement and not a production-verified release.
+diff --git a/docs/ARCHITECTURE.md b/docs/ARCHITECTURE.md
+--- a/docs/ARCHITECTURE.md
++++ b/docs/ARCHITECTURE.md
+@@ -27,4 +27,11 @@
+-## Transport state machine (planned)
+-`REQUESTED -> VALIDATING -> ASSET_RESERVED -> MOVING_TO_PICKUP -> BOARDING -> TRANSIT -> DISEMBARKING -> VERIFYING -> RTB -> COMPLETE`
+-
+-Failure states: `ABORTED`, `TIMED_OUT`, `ASSET_LOST`, `PASSENGER_LOST`, `NO_SAFE_LZ`. Every transition must have a timeout and cleanup/release action.
++## Passenger transport state machine (implemented source; runtime validation pending)
++`QUEUED -> TO_PICKUP -> BOARDING -> EN_ROUTE -> DISEMBARKING -> COMPLETE`
++
++The passenger transport addon uses registered same-side, server-local ground vehicles and AI crews. It validates passenger groups, vehicle capacity, boarding, arrival, and disembarkation. Expiry, boarding timeout, vehicle/crew loss, locality loss, and manual recovery are recorded. It does not spawn vehicles, teleport passengers, provide airlift, or hand groups to a headless client.
++
++## Supply delivery state machine (3.0.0 source; runtime validation pending)
++`QUEUED -> TO_SOURCE -> LOADING -> TO_DESTINATION -> UNLOADING -> COMPLETE`
++
++The logistics addon reserves stock when a compatible registered transport asset is dispatched and credits the destination point only when the convoy reaches delivery. Queue expiry and per-phase watchdog failures are distinct. A failed convoy with reserved stock retains both the reservation and the vehicle assignment until physical recovery and explicit `RETURN_TO_SOURCE` or `MARK_LOST` reconciliation. The ledger transfer does not instantiate physical cargo objects.
++
++The 3.0.0 supply planner ranks shortages by point role and proportional shortage severity, accounts for already queued but unreserved source-stock commitments, and publishes point-level projected availability and delivery totals. It is invoked by the live commander cycle.
+diff --git a/docs/ROADMAP.md b/docs/ROADMAP.md
+--- a/docs/ROADMAP.md
++++ b/docs/ROADMAP.md
+@@ -1,3 +1,13 @@
+ # Development Roadmap
+ 
++## Current source milestone — 3.0.0
++- [x] Priority-aware automated supply shortage planning by point role and shortage severity (source present on `main`).
++- [x] Pending outbound commitment accounting to avoid automated over-allocation of unreserved depot stock.
++- [x] Delivery phase watchdog with explicit manual stock reconciliation for failed convoys.
++- [x] Supply readiness reporting for pending/reserved stock and delivery lifecycle states.
++- [x] Maintenance overlay connects supply planning/reporting to the live commander cycle and synchronizes core version metadata.
++- [ ] Compile all seven PBOs with Arma 3 Tools Addon Builder.
++- [ ] Run release-integrity, logistics, commander, and recovery smoke tests on a dedicated server.
++- [ ] Validate physical convoy movement, stock reconciliation, player/locality behavior, and modded vehicle compatibility.
++
+ ## Milestone 0 — Baseline and project scaffold
