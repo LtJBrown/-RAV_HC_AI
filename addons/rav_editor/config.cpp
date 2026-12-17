@@ -25,7 +25,7 @@ class CfgPatches {
             "rav_logistics"
         };
         author = "RAV HC AI Development";
-        version = "3.2.0";
+        version = "3.3.0";
     };
 };
 
@@ -123,14 +123,28 @@ class CfgVehicles {
         category = "RAV_COMMAND_MODULES";
         RAV_moduleType = "COMMANDER_SETTINGS";
         class Arguments: ArgumentsBaseUnits {
+            class RAV_Side {
+                displayName = "Commander Side";
+                typeName = "STRING";
+                class values {
+                    class West { name = "BLUFOR"; value = "west"; default = 1; };
+                    class East { name = "OPFOR"; value = "east"; };
+                    class Resistance { name = "INDEPENDENT"; value = "resistance"; };
+                };
+            };
             class RAV_CycleInterval {
                 displayName = "Commander Cycle Interval (seconds)";
-                description = "Global server scheduler interval; clamped to 5-300 seconds.";
+                description = "Cycle interval for the selected side commander; clamped to 5-300 seconds.";
                 typeName = "NUMBER";
                 defaultValue = "15";
             };
+            class RAV_StartupDelay {
+                displayName = "Side Startup Delay (seconds)";
+                typeName = "NUMBER";
+                defaultValue = "0";
+            };
             class RAV_Debug {
-                displayName = "Enable Debug Output";
+                displayName = "Enable Debug Output For This Side";
                 typeName = "BOOL";
                 defaultValue = "False";
             };
@@ -139,7 +153,7 @@ class CfgVehicles {
 
     class RAV_Commander_Module: RAV_Module_Base {
         scope = 2;
-        displayName = "RAV Side Commander";
+        displayName = "RAV Independent Side Commander";
         category = "RAV_COMMAND_MODULES";
         RAV_moduleType = "COMMANDER";
         class Arguments: ArgumentsBaseUnits {

@@ -1,23 +1,40 @@
 /*
-    Bounded strategic scheduler.
-    The commander pipeline runs only on the authoritative server.
+    Independent side commander scheduler.
+    Each side gets a separate state context and its own due time; cycles are
+    serialized on the server but never share commander ledgers or decisions.
 */
 if (!isServer) exitWith {};
 
-private _interval = 15;
-
-while { missionNamespace getVariable ["rav_core_initialized", false] } do {
-    private _state = missionNamespace getVariable ["rav_core_state", createHashMap];
-
-    if (_state getOrDefault ["running", false]) then {
-        private _cycle = (_state getOrDefault ["cycle", 0]) + 1;
-        _state set ["cycle", _cycle];
-        _state set ["lastCycleAt", diag_tickTime];
-        missionNamespace setVariable ["rav_core_state", _state];
-
-        [] call rav_fnc_runCommander;
-        ["Commander scheduler cycle %1", [_cycle]] call rav_fnc_log;
+if (isClass (configFile >> "CfgPatches" >> "rav_editor")) then {
+    private _bootstrapDeadline = diag_tickTime + 30;
+    waitUntil {
+        sleep 0.1;
+        (missionNamespace getVariable ["rav_editor_bootstrap_complete", false]) ||
+        {diag_tickTime >= _bootstrapDeadline}
     };
+    if !(missionNamespace getVariable ["rav_editor_bootstrap_complete", false]) then {
+        ["Native Eden module bootstrap timed out; initializing commander instances with mission defaults."] call rav_fnc_log;
+    };
+};
 
-    sleep _interval;
+sleep (((missionNamespace getVariable ["rav_startup_delay", 0]) max 0) min 3600);
+[] call rav_fnc_initCommanderInstances;
+
+while {missionNamespace getVariable ["rav_core_initialized", false]} do {
+    if (missionNamespace getVariable ["rav_core_enabled", true]) then {
+        private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
+        private _now = diag_tickTime;
+        {
+            private _instanceId = _x;
+            private _instance = _instances getOrDefault [_instanceId, createHashMap];
+            if (
+                count _instance > 0 &&
+                {_instance getOrDefault ["enabled", false]} &&
+                {_now >= (_instance getOrDefault ["nextCycleAt", 0])}
+            ) then {
+                [_instanceId] call rav_fnc_runCommanderInstance;
+            };
+        } forEach (keys _instances);
+    };
+    sleep 0.25;
 };

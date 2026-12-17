@@ -1,0 +1,356 @@
+diff --git a/addons/rav_commander/config.cpp b/addons/rav_commander/config.cpp
+index ac64b21..0000000 100644
+--- a/addons/rav_commander/config.cpp
++++ b/addons/rav_commander/config.cpp
+@@ -8,6 +8,7 @@ class CfgPatches {
+         weapons[] = {};
+         requiredVersion = 2.14;
+         requiredAddons[] = {"rav_core", "rav_transport", "rav_logistics"};
++        version = "3.3.0";
+         author = "RAV HC AI Development";
+     };
+ };
+@@ -16,6 +17,15 @@ class CfgFunctions {
+     class rav {
+         class commander {
+             file = "\z\rav\addons\commander\functions";
++            class cloneCommanderValue {};
++            class isCommanderGlobalVariable {};
++            class filterCommanderState {};
++            class initCommanderInstances {};
++            class enterCommanderInstance {};
++            class exitCommanderInstance {};
++            class runCommanderInstance {};
++            class withCommanderInstance {};
++            class runAllCommanders {};
+             class registerObjective {};
+             class unregisterObjective {};
+             class assessForces {};
+diff --git a/addons/rav_core/XEH_preInit.sqf b/addons/rav_core/XEH_preInit.sqf
+index 09dbd6c..0000000 100644
+--- a/addons/rav_core/XEH_preInit.sqf
++++ b/addons/rav_core/XEH_preInit.sqf
+@@ -1,4 +1,4 @@
+ // CBA XEH pre-init: state declarations only.
+ missionNamespace setVariable ["rav_core_initialized", false];
+-missionNamespace setVariable ["rav_core_version", "3.2.0"];
++missionNamespace setVariable ["rav_core_version", "3.3.0"];
+ missionNamespace setVariable ["rav_core_debug", false];
+diff --git a/addons/rav_core/functions/fnc_preInit.sqf b/addons/rav_core/functions/fnc_preInit.sqf
+index 016a048..0000000 100644
+--- a/addons/rav_core/functions/fnc_preInit.sqf
++++ b/addons/rav_core/functions/fnc_preInit.sqf
+@@ -3,6 +3,6 @@
+     World-dependent initialization starts in fnc_postInit after functions load.
+ */
+ missionNamespace setVariable ["rav_core_initialized", false];
+-missionNamespace setVariable ["rav_core_version", "3.2.0"];
++missionNamespace setVariable ["rav_core_version", "3.3.0"];
+ missionNamespace setVariable ["rav_core_debug", false];
+ true
+diff --git a/addons/rav_core/functions/fnc_serverLoop.sqf b/addons/rav_core/functions/fnc_serverLoop.sqf
+index 35f7690..0000000 100644
+--- a/addons/rav_core/functions/fnc_serverLoop.sqf
++++ b/addons/rav_core/functions/fnc_serverLoop.sqf
+@@ -1,41 +1,40 @@
+ /*
+-    Bounded strategic scheduler.
+-    The commander pipeline runs only on the authoritative server.
++    Independent side commander scheduler.
++    Each side gets a separate state context and its own due time; cycles are
++    serialized on the server but never share commander ledgers or decisions.
+ */
+ if (!isServer) exitWith {};
+ 
+-// If the native Eden addon is loaded, wait for its ordered module pass before
+-// reading startup delay and scheduler settings. The timeout preserves startup
+-// if an editor callback fails instead of blocking the commander indefinitely.
+ if (isClass (configFile >> "CfgPatches" >> "rav_editor")) then {
+-    private _bootstrapDeadline = diag_tickTime + 15;
++    private _bootstrapDeadline = diag_tickTime + 30;
+     waitUntil {
+         sleep 0.1;
+         (missionNamespace getVariable ["rav_editor_bootstrap_complete", false]) ||
+         {diag_tickTime >= _bootstrapDeadline}
+     };
+     if !(missionNamespace getVariable ["rav_editor_bootstrap_complete", false]) then {
+-        ["Native Eden module bootstrap timed out; continuing with mission defaults."] call rav_fnc_log;
++        ["Native Eden module bootstrap timed out; initializing commander instances with mission defaults."] call rav_fnc_log;
+     };
+ };
+ 
+-// Allow Eden Core/Commander Settings modules to configure startup and cadence.
+-sleep (1 + ((missionNamespace getVariable ["rav_startup_delay", 0]) max 0));
+-private _interval = ((missionNamespace getVariable ["rav_scheduler_interval", 15]) max 5) min 300;
++sleep (((missionNamespace getVariable ["rav_startup_delay", 0]) max 0) min 3600);
++[] call rav_fnc_initCommanderInstances;
+ 
+-while { missionNamespace getVariable ["rav_core_initialized", false] } do {
+-    private _state = missionNamespace getVariable ["rav_core_state", createHashMap];
+-
+-    if ((_state getOrDefault ["running", false]) && {missionNamespace getVariable ["rav_core_enabled", true]}) then {
+-        private _cycle = (_state getOrDefault ["cycle", 0]) + 1;
+-        _state set ["cycle", _cycle];
+-        _state set ["lastCycleAt", diag_tickTime];
+-        missionNamespace setVariable ["rav_core_state", _state];
+-
+-        [] call rav_fnc_runCommander;
+-        ["Commander scheduler cycle %1", [_cycle]] call rav_fnc_log;
++while {missionNamespace getVariable ["rav_core_initialized", false]} do {
++    if (missionNamespace getVariable ["rav_core_enabled", true]) then {
++        private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
++        private _now = diag_tickTime;
++        {
++            private _instanceId = _x;
++            private _instance = _instances getOrDefault [_instanceId, createHashMap];
++            if (
++                count _instance > 0 &&
++                {_instance getOrDefault ["enabled", false]} &&
++                {_now >= (_instance getOrDefault ["nextCycleAt", 0])}
++            ) then {
++                [_instanceId] call rav_fnc_runCommanderInstance;
++            };
++        } forEach (keys _instances);
+     };
+-
+-    _interval = ((missionNamespace getVariable ["rav_scheduler_interval", 15]) max 5) min 300;
+-    sleep _interval;
++    sleep 0.25;
+ };
+diff --git a/addons/rav_core/functions/fnc_collectSnapshot.sqf b/addons/rav_core/functions/fnc_collectSnapshot.sqf
+index 9f5a9de..0000000 100644
+--- a/addons/rav_core/functions/fnc_collectSnapshot.sqf
++++ b/addons/rav_core/functions/fnc_collectSnapshot.sqf
+@@ -3,9 +3,11 @@
+     This function does not issue orders or transfer locality.
+ */
+ if (!isServer) exitWith { createHashMap };
++params [["_side", sideUnknown, [west]]];
+ 
+ private _groups = allGroups select {
+     !isNull _x &&
+     { side _x in [west, east, resistance] } &&
++    { _side isEqualTo sideUnknown || {side _x isEqualTo _side} } &&
+     { { alive _x } count units _x > 0 }
+ };
+diff --git a/addons/rav_commander/functions/fnc_runCommander.sqf b/addons/rav_commander/functions/fnc_runCommander.sqf
+index eb44f95..0000000 100644
+--- a/addons/rav_commander/functions/fnc_runCommander.sqf
++++ b/addons/rav_commander/functions/fnc_runCommander.sqf
+@@ -2,20 +2,35 @@
+     Runs one bounded commander decision cycle.
+ */
+ if (!isServer) exitWith { false };
+ if !(missionNamespace getVariable ["rav_core_initialized", false]) exitWith { false };
++params [["_side", sideUnknown, [west]]];
++private _activeInstance = missionNamespace getVariable ["rav_commander_active_instance", ""];
++if (_side in [west, east, resistance] && {_activeInstance isEqualTo ""} && {missionNamespace getVariable ["rav_commander_instances_initialized", false]}) exitWith {
++    private _instanceId = str _side;
++    private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
++    private _instance = _instances getOrDefault [_instanceId, createHashMap];
++    if (count _instance isEqualTo 0 || {!(_instance getOrDefault ["enabled", false])}) exitWith {false};
++    _instance set ["nextCycleAt", 0];
++    _instances set [_instanceId, _instance];
++    missionNamespace setVariable ["rav_commander_instances", _instances];
++    [_instanceId] call rav_fnc_runCommanderInstance
++};
++if (_side isEqualTo sideUnknown && {_activeInstance isEqualTo ""} && {missionNamespace getVariable ["rav_commander_instances_initialized", false]}) exitWith {
++    [] call rav_fnc_runAllCommanders
++};
++if (_side isEqualTo sideUnknown && {_activeInstance isNotEqualTo ""}) then {
++    private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
++    private _instance = _instances getOrDefault [_activeInstance, createHashMap];
++    _side = _instance getOrDefault ["side", sideUnknown];
++};
+ 
+-private _snapshot = [] call rav_fnc_collectSnapshot;
++private _snapshot = [_side] call rav_fnc_collectSnapshot;
+ private _newSensorContacts = [_snapshot] call rav_fnc_scanContacts;
+ private _assessment = [_snapshot] call rav_fnc_assessForces;
+ private _objectives = missionNamespace getVariable ["rav_objectives", []];
+-// When native side commanders are placed, only enabled commander sides are
+-// passed through the tactical pipeline. With no commander modules, preserve
+-// the script-driven all-side behavior used by existing missions.
+-private _commanderConfigs = missionNamespace getVariable ["rav_commander_configs", createHashMap];
+-if (count _commanderConfigs > 0) then {
++if (_side isNotEqualTo sideUnknown) then {
+     _objectives = _objectives select {
+-        private _controller = _commanderConfigs getOrDefault [str (_x getOrDefault ["side", sideUnknown]), createHashMap];
+-        _controller getOrDefault ["enabled", false]
++        (_x getOrDefault ["side", sideUnknown]) isEqualTo _side
+     };
+ };
+ private _contacts = [] call rav_fnc_pruneContacts;
+diff --git a/addons/rav_commander/functions/fnc_registerObjective.sqf b/addons/rav_commander/functions/fnc_registerObjective.sqf
+index 075c13a..0000000 100644
+--- a/addons/rav_commander/functions/fnc_registerObjective.sqf
++++ b/addons/rav_commander/functions/fnc_registerObjective.sqf
+@@ -29,6 +29,19 @@ params [
+     ["_defenseRadius", 150, [0]]
+ ];
+ 
++// Runtime API calls after bootstrap are routed into the owning side instance.
++private _instanceId = str _side;
++private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
++if (
++    (missionNamespace getVariable ["rav_commander_active_instance", ""]) isEqualTo "" &&
++    {_instanceId in keys _instances}
++) exitWith {
++    if !([_instanceId] call rav_fnc_enterCommanderInstance) exitWith {false};
++    private _ok = [_id, _side, _position, _priority, _maxGroups, _maxDistance, _completionRadius, _defenseRadius] call rav_fnc_registerObjective;
++    [_instanceId] call rav_fnc_exitCommanderInstance;
++    _ok
++};
++
+ if (_id isEqualTo "") exitWith { false };
+ if !(_side in [west, east, resistance, civilian]) exitWith { false };
+ if (count _position < 2) exitWith { false };
+diff --git a/addons/rav_commander/functions/fnc_unregisterObjective.sqf b/addons/rav_commander/functions/fnc_unregisterObjective.sqf
+index 7c51be3..0000000 100644
+--- a/addons/rav_commander/functions/fnc_unregisterObjective.sqf
++++ b/addons/rav_commander/functions/fnc_unregisterObjective.sqf
+@@ -4,6 +4,18 @@
+ if (!isServer) exitWith { false };
+ params [["_id", "", [""]]];
+ if (_id isEqualTo "") exitWith { false };
++private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
++if ((missionNamespace getVariable ["rav_commander_active_instance", ""]) isEqualTo "" && {count _instances > 0}) exitWith {
++    private _removed = false;
++    {
++        if ([_x] call rav_fnc_enterCommanderInstance) then {
++            private _removedHere = [_id] call rav_fnc_unregisterObjective;
++            _removed = _removed || _removedHere;
++            [_x] call rav_fnc_exitCommanderInstance;
++        };
++    } forEach (keys _instances);
++    _removed
++};
+ 
+ private _objectives = missionNamespace getVariable ["rav_objectives", []];
+ private _before = count _objectives;
+diff --git a/addons/rav_commander/functions/fnc_reportContact.sqf b/addons/rav_commander/functions/fnc_reportContact.sqf
+index db77ff8..0000000 100644
+--- a/addons/rav_commander/functions/fnc_reportContact.sqf
++++ b/addons/rav_commander/functions/fnc_reportContact.sqf
+@@ -25,6 +25,23 @@ params [
+     ["_types", [], [[]]]
+ ];
+ 
++// Route reports into the observer side's own intelligence picture. Reports
++// without an observer side are deliberately copied into all three pictures.
++private _activeInstance = missionNamespace getVariable ["rav_commander_active_instance", ""];
++private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
++if (_activeInstance isEqualTo "" && {count _instances > 0}) exitWith {
++    private _targets = if (_observerSide isEqualTo sideUnknown) then {keys _instances} else {[str _observerSide]};
++    private _registered = false;
++    {
++        if (_x in keys _instances && {[_x] call rav_fnc_enterCommanderInstance}) then {
++            private _ok = [_id, _side, _position, _strength, _confidence, _source, _ttl, _observerSide, _category, _sourceCount, _errorMargin, _types] call rav_fnc_reportContact;
++            _registered = _registered || _ok;
++            [_x] call rav_fnc_exitCommanderInstance;
++        };
++    } forEach _targets;
++    _registered
++};
++
+ if (_id isEqualTo "") exitWith { false };
+ if !(_side in [west, east, resistance, civilian, sideUnknown]) exitWith { false };
+ if !(_observerSide in [west, east, resistance, sideUnknown]) exitWith { false };
+diff --git a/addons/rav_commander/functions/fnc_registerCombatAsset.sqf b/addons/rav_commander/functions/fnc_registerCombatAsset.sqf
+index 800f51a..0000000 100644
+--- a/addons/rav_commander/functions/fnc_registerCombatAsset.sqf
++++ b/addons/rav_commander/functions/fnc_registerCombatAsset.sqf
+@@ -19,5 +19,13 @@ params [
+     ["_ammoReserveRounds", -1, [0]]
+ ];
++private _instanceId = str (side _group);
++private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
++if (!isNull _group && {(missionNamespace getVariable ["rav_commander_active_instance", ""]) isEqualTo ""} && {_instanceId in keys _instances}) exitWith {
++    if !([_instanceId] call rav_fnc_enterCommanderInstance) exitWith {false};
++    private _ok = [_id, _group, _role, _priority, _engagementRange, _ammoReserveRounds] call rav_fnc_registerCombatAsset;
++    [_instanceId] call rav_fnc_exitCommanderInstance;
++    _ok
++};
+ _role = toUpper _role;
+ private _validRoles = ["ARMOR", "ANTI_ARMOR", "ANTI_AIR", "MECHANIZED", "GENERAL"];
+ if (_id isEqualTo "" || {!(_role in _validRoles)} || {isNull _group} || {!local _group}) exitWith {false};
+diff --git a/addons/rav_reinforcements/functions/fnc_registerReserve.sqf b/addons/rav_reinforcements/functions/fnc_registerReserve.sqf
+index dd62793..0000000 100644
+--- a/addons/rav_reinforcements/functions/fnc_registerReserve.sqf
++++ b/addons/rav_reinforcements/functions/fnc_registerReserve.sqf
+@@ -13,3 +13,11 @@ params [
+     ["_priority", 50, [0]]
+ ];
++private _instanceId = str _side;
++private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
++if ((missionNamespace getVariable ["rav_commander_active_instance", ""]) isEqualTo "" && {_instanceId in keys _instances}) exitWith {
++    if !([_instanceId] call rav_fnc_enterCommanderInstance) exitWith {false};
++    private _ok = [_id, _group, _side, _role, _priority] call rav_fnc_registerReserve;
++    [_instanceId] call rav_fnc_exitCommanderInstance;
++    _ok
++};
+ if (_id isEqualTo "" || {isNull _group}) exitWith {false};
+diff --git a/addons/rav_transport/functions/fnc_registerTransport.sqf b/addons/rav_transport/functions/fnc_registerTransport.sqf
+index dcbfe7d..0000000 100644
+--- a/addons/rav_transport/functions/fnc_registerTransport.sqf
++++ b/addons/rav_transport/functions/fnc_registerTransport.sqf
+@@ -10,4 +10,14 @@ params [
+     ["_priority", 50, [0]]
+ ];
++private _transportCommander = effectiveCommander _vehicle;
++private _transportSide = if (isNull _transportCommander) then {sideUnknown} else {side group _transportCommander};
++private _instanceId = if (_transportSide isEqualTo sideUnknown) then {""} else {str _transportSide};
++private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
++if ((missionNamespace getVariable ["rav_commander_active_instance", ""]) isEqualTo "" && {_instanceId in keys _instances}) exitWith {
++    if !([_instanceId] call rav_fnc_enterCommanderInstance) exitWith {false};
++    private _ok = [_vehicle, _role, _capacity, _priority] call rav_fnc_registerTransport;
++    [_instanceId] call rav_fnc_exitCommanderInstance;
++    _ok
++};
+ if (isNull _vehicle || {!alive _vehicle} || {!local _vehicle}) exitWith {false};
+ if (_role isEqualTo "") exitWith {false};
+diff --git a/addons/rav_commander/functions/fnc_registerVehicleRecoveryAsset.sqf b/addons/rav_commander/functions/fnc_registerVehicleRecoveryAsset.sqf
+index 71c4cf9..0000000 100644
+--- a/addons/rav_commander/functions/fnc_registerVehicleRecoveryAsset.sqf
++++ b/addons/rav_commander/functions/fnc_registerVehicleRecoveryAsset.sqf
+@@ -12,5 +12,15 @@ params [
+     ["_priority", 50, [0]],
+     ["_ropeLength", 8, [0]]
+ ];
++private _recoveryDriver = driver _vehicle;
++private _recoverySide = if (isNull _recoveryDriver) then {sideUnknown} else {side group _recoveryDriver};
++private _instanceId = if (_recoverySide in [west, east, resistance]) then {str _recoverySide} else {""};
++private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
++if ((missionNamespace getVariable ["rav_commander_active_instance", ""]) isEqualTo "" && {_instanceId in keys _instances}) exitWith {
++    if !([_instanceId] call rav_fnc_enterCommanderInstance) exitWith {false};
++    private _ok = [_id, _vehicle, _priority, _ropeLength] call rav_fnc_registerVehicleRecoveryAsset;
++    [_instanceId] call rav_fnc_exitCommanderInstance;
++    _ok
++};
+ if (_id isEqualTo "" || {isNull _vehicle} || {!alive _vehicle} || {!local _vehicle}) exitWith {false};
+ private _recoveryProfile = [_vehicle, "PLATFORM"] call rav_fnc_getVehicleRecoveryProfile;
+diff --git a/addons/rav_logistics/functions/fnc_registerSupplyPoint.sqf b/addons/rav_logistics/functions/fnc_registerSupplyPoint.sqf
+index e3bba7b..0000000 100644
+--- a/addons/rav_logistics/functions/fnc_registerSupplyPoint.sqf
++++ b/addons/rav_logistics/functions/fnc_registerSupplyPoint.sqf
+@@ -7,2 +7,10 @@ if (!isServer) exitWith {false};
+ params [["_id", "", [""]], ["_side", sideUnknown, [west]], ["_position", [], [[]]], ["_initialStock", createHashMap, [createHashMap]]];
++private _instanceId = str _side;
++private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
++if (_side in [west, east, resistance] && {(missionNamespace getVariable ["rav_commander_active_instance", ""]) isEqualTo ""} && {_instanceId in keys _instances}) exitWith {
++    if !([_instanceId] call rav_fnc_enterCommanderInstance) exitWith {false};
++    private _ok = [_id, _side, _position, _initialStock] call rav_fnc_registerSupplyPoint;
++    [_instanceId] call rav_fnc_exitCommanderInstance;
++    _ok
++};
+ if (_id isEqualTo "" || {_side isEqualTo sideUnknown} || {count _position < 2}) exitWith {false};
+diff --git a/addons/rav_editor/functions/fnc_editorPreInit.sqf b/addons/rav_editor/functions/fnc_editorPreInit.sqf
+index 6fb056d..0000000 100644
+--- a/addons/rav_editor/functions/fnc_editorPreInit.sqf
++++ b/addons/rav_editor/functions/fnc_editorPreInit.sqf
+@@ -2,4 +2,4 @@
+ missionNamespace setVariable ["rav_editor_bootstrap_complete", false];
+ missionNamespace setVariable ["rav_editor_pending_modules", []];
+-missionNamespace setVariable ["rav_editor_version", "3.2.0"];
++missionNamespace setVariable ["rav_editor_version", "3.3.0"];
+ true

@@ -14,9 +14,6 @@ if (!isServer) exitWith {true};
         };
     } forEach (allMissionObjects "Logic");
 
-    missionNamespace setVariable ["rav_editor_bootstrap_complete", true];
-    missionNamespace setVariable ["rav_editor_pending_modules", []];
-
     private _order = [
         "CORE",
         "COMMANDER_SETTINGS",
@@ -39,5 +36,9 @@ if (!isServer) exitWith {true};
             };
         } forEach _modules;
     } forEach _order;
+
+    // The commander scheduler may now construct side state from all Eden data.
+    missionNamespace setVariable ["rav_editor_pending_modules", []];
+    missionNamespace setVariable ["rav_editor_bootstrap_complete", true];
 };
 true

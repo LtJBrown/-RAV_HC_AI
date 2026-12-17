@@ -1,0 +1,18 @@
+RAV HC AI 3.3.0 — PATCH APPLICATION
+
+Prerequisite: RAV 3.2.0 Native Eden source layout. If you have not applied the
+3.2.0 patch, first apply integration_3.2.0_native_eden.patch from the 3.2.0
+package. Then copy this package's addons/rav_editor directory over the 3.2.0
+source directory and apply this integration patch from the repository root:
+
+    git apply integration_3.3.0_independent_commanders.patch
+
+The package also includes the updated server scheduler source at:
+
+    addons/rav_core/functions/fnc_serverLoop.sqf
+
+Build rav_core.pbo, rav_commander.pbo, and rav_editor.pbo with Arma 3 Tools
+Addon Builder. Existing transport, logistics, and reinforcement addons receive
+small API-routing hunks from the integration patch and must be rebuilt too.
+
+Use the unchanged $PBOPREFIX$ files. Do not put the old NR6-HAL PBO in the mod.

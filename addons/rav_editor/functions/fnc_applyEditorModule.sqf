@@ -38,13 +38,39 @@ switch (_moduleType) do {
     };
 
     case "COMMANDER_SETTINGS": {
-        private _interval = (_logic getVariable ["RAV_CycleInterval", 15]) max 5;
-        _interval = _interval min 300;
-        private _debug = _logic getVariable ["RAV_Debug", false];
-        missionNamespace setVariable ["rav_scheduler_interval", _interval];
-        missionNamespace setVariable ["rav_core_debug", _debug];
+        private _side = [_logic getVariable ["RAV_Side", "west"]] call _sideFromText;
+        if (_side isEqualTo sideUnknown) exitWith {
+            ["Eden Commander Settings rejected: invalid side."] call rav_fnc_log;
+        };
+        private _sideId = str _side;
+        private _controllers = missionNamespace getVariable ["rav_commander_configs", createHashMap];
+        private _controller = _controllers getOrDefault [_sideId, createHashMap];
+        private _settings = _controller getOrDefault ["settings", createHashMap];
+        _settings set ["cycleInterval", ((_logic getVariable ["RAV_CycleInterval", 15]) max 5) min 300];
+        _settings set ["startupDelay", ((_logic getVariable ["RAV_StartupDelay", 0]) max 0) min 3600];
+        _settings set ["debug", _logic getVariable ["RAV_Debug", false]];
+        _controller set ["side", _side];
+        _controller set ["settings", _settings];
+        if (isNil {_controller get "enabled"}) then {_controller set ["enabled", true];};
+        if (isNil {_controller get "callsign"}) then {_controller set ["callsign", format ["RAV %1", str _side]];};
+        _controllers set [_sideId, _controller];
+        missionNamespace setVariable ["rav_commander_configs", _controllers];
+
+        // Triggered settings modules may update an already-created instance.
+        private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
+        private _instance = _instances getOrDefault [_sideId, createHashMap];
+        if (count _instance > 0) then {
+            _instance set ["settings", createHashMapFromArray [
+                ["cycleInterval", _settings get "cycleInterval"],
+                ["startupDelay", _settings get "startupDelay"],
+                ["debug", _settings get "debug"]
+            ]];
+            _instance set ["nextCycleAt", diag_tickTime + (_settings get "startupDelay")];
+            _instances set [_sideId, _instance];
+            missionNamespace setVariable ["rav_commander_instances", _instances];
+        };
         _resultCount = 1;
-        ["Eden Commander Settings applied: cycle=%1s, debug=%2.", [_interval, _debug]] call rav_fnc_log;
+        ["Eden commander settings applied for %1: interval=%2s, startup=%3s, debug=%4.", [_side, _settings get "cycleInterval", _settings get "startupDelay", _settings get "debug"]] call rav_fnc_log;
     };
 
     case "COMMANDER": {
@@ -53,18 +79,34 @@ switch (_moduleType) do {
             ["Eden Commander module rejected: invalid side."] call rav_fnc_log;
         };
         private _enabled = _logic getVariable ["RAV_Enabled", true];
-        private _callsign = _logic getVariable ["RAV_Callsign", "RAV HQ"];
+        private _callsign = _logic getVariable ["RAV_Callsign", format ["RAV %1", str _side]];
         private _controllers = missionNamespace getVariable ["rav_commander_configs", createHashMap];
-        _controllers set [str _side, createHashMapFromArray [
-            ["side", _side],
-            ["callsign", _callsign],
-            ["enabled", _enabled],
-            ["module", _logic],
-            ["configuredAt", diag_tickTime]
-        ]];
+        private _sideId = str _side;
+        private _controller = _controllers getOrDefault [_sideId, createHashMap];
+        _controller set ["side", _side];
+        _controller set ["callsign", _callsign];
+        _controller set ["enabled", _enabled];
+        if (isNil {_controller get "settings"}) then {
+            _controller set ["settings", createHashMapFromArray [
+                ["cycleInterval", 15], ["startupDelay", 0], ["debug", false]
+            ]];
+        };
+        _controller set ["module", _logic];
+        _controller set ["configuredAt", diag_tickTime];
+        _controllers set [_sideId, _controller];
         missionNamespace setVariable ["rav_commander_configs", _controllers];
+
+        private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
+        private _instance = _instances getOrDefault [_sideId, createHashMap];
+        if (count _instance > 0) then {
+            _instance set ["enabled", _enabled];
+            _instance set ["callsign", _callsign];
+            _instance set ["status", if (_enabled) then {"READY"} else {"DISABLED"}];
+            _instances set [_sideId, _instance];
+            missionNamespace setVariable ["rav_commander_instances", _instances];
+        };
         _resultCount = 1;
-        ["Eden side commander registered: %1 (%2), enabled=%3.", [_callsign, _side, _enabled]] call rav_fnc_log;
+        ["Independent side commander registered: %1 (%2), enabled=%3.", [_callsign, _side, _enabled]] call rav_fnc_log;
     };
 
     case "OBJECTIVE": {
@@ -74,7 +116,8 @@ switch (_moduleType) do {
         if (_id isEqualTo "") then {
             // netId may be "0:0" for local Eden logic; use a mission-unique
             // sequence instead of relying on network identity for editor objects.
-            private _sequence = count (missionNamespace getVariable ["rav_objectives", []]) + 1;
+            private _sequence = (missionNamespace getVariable ["rav_editor_objective_sequence", 0]) + 1;
+            missionNamespace setVariable ["rav_editor_objective_sequence", _sequence];
             _id = format ["RAV_OBJ_%1_%2", floor (diag_tickTime * 1000), _sequence];
         };
         if (_side isNotEqualTo sideUnknown && {count _position >= 2}) then {
@@ -105,7 +148,11 @@ switch (_moduleType) do {
         {
             _x setVariable ["rav_commander_tasking_disabled", _exclude, true];
             if (_exclude) then {
-                [_x] call rav_fnc_releaseAssignment;
+                if (missionNamespace getVariable ["rav_commander_instances_initialized", false]) then {
+                    [side _x, { params ["_group"]; [_group] call rav_fnc_releaseAssignment; }, [_x]] call rav_fnc_withCommanderInstance;
+                } else {
+                    [_x] call rav_fnc_releaseAssignment;
+                };
             };
             _resultCount = _resultCount + 1;
         } forEach _groups;
@@ -197,8 +244,10 @@ switch (_moduleType) do {
         private _id = _logic getVariable ["RAV_SupplyId", ""];
         if (_id isEqualTo "") then {
             // Supply-point logic objects are local mission objects and may not
-            // have a network ID; use the current ledger size as a unique sequence.
-            private _sequence = count (keys (missionNamespace getVariable ["rav_supply_points", createHashMap])) + 1;
+            // have a network ID; use a global mission sequence so runtime modules
+            // remain unique even after side ledgers have been separated.
+            private _sequence = (missionNamespace getVariable ["rav_editor_supply_sequence", 0]) + 1;
+            missionNamespace setVariable ["rav_editor_supply_sequence", _sequence];
             _id = format ["RAV_SUPPLY_%1_%2", floor (diag_tickTime * 1000), _sequence];
         };
         private _stock = createHashMapFromArray [
