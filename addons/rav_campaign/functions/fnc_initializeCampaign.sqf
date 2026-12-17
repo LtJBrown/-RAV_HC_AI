@@ -51,22 +51,20 @@ if (_serialized isEqualType "" && {_serialized isNotEqualTo ""}) then {
         if (_backupSnapshot isEqualType [] && {count _backupSnapshot >= 6}) then {
             _restored = [_backupSnapshot] call rav_fnc_restoreCampaignSnapshot;
             if (_restored) then {
+                _snapshot = _backupSnapshot;
                 ["Restored campaign '%1' from the previous backup generation.", [_campaignId]] call rav_fnc_log;
             };
         };
     };
 };
 
-private _reconcile = createHashMap;
-{
-    if ([_x] call rav_fnc_enterCommanderInstance) then {
-        _reconcile set [_x, call rav_fnc_reconcileCampaignAssets];
-        [_x] call rav_fnc_exitCommanderInstance;
-    };
-} forEach [str west, str east, str resistance];
+private _reconcile = call rav_fnc_reconcileCampaignAssets;
+missionNamespace setVariable ["rav_campaign_reconcile_report", _reconcile];
+if (_restored && {count _snapshot >= 8} && {(_snapshot param [0, 0, [0]]) >= 3}) then {
+    [_snapshot param [7, [], [[]]]] call rav_fnc_restoreCampaignOperations;
+};
 
 missionNamespace setVariable ["rav_campaign_bootstrap_complete", true];
-missionNamespace setVariable ["rav_campaign_reconcile_report", _reconcile];
 
 if (missionNamespace getVariable ["rav_campaign_save_on_end", true]) then {
     addMissionEventHandler ["Ended", {

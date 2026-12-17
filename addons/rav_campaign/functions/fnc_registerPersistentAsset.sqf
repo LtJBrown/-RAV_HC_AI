@@ -8,16 +8,21 @@ if (!isServer) exitWith {false};
 params [
     ["_id", "", [""]],
     ["_kind", "OBJECT", [""]],
-    ["_object", objNull, [objNull, grpNull]]
+    ["_object", objNull, [objNull, grpNull]],
+    ["_autoRespawn", false, [true]],
+    ["_metadata", [], [[]]],
+    ["_sideOverride", sideUnknown, [west]]
 ];
 _kind = toUpper _kind;
 if (_id isEqualTo "" || {isNull _object}) exitWith {false};
-if !(_kind in ["OBJECT", "GROUP", "ARTILLERY", "AIRCRAFT", "COMBAT_ASSET", "RESERVE", "TRANSPORT", "RECOVERY"]) exitWith {false};
+if !(_kind in ["OBJECT", "GROUP", "ARTILLERY", "AIRCRAFT", "AIRCRAFT_WRECK", "COMBAT_ASSET", "RESERVE", "TRANSPORT", "RECOVERY"]) exitWith {false};
 
-private _side = if (_object isEqualType grpNull) then {side _object} else {
+private _side = if (_sideOverride in [west, east, resistance]) then {_sideOverride} else {
+    if (_object isEqualType grpNull) then {side _object} else {
     if (_object isKindOf "CAManBase") then {side group _object} else {
         private _crewman = effectiveCommander _object;
         if (isNull _crewman) then {sideUnknown} else {side group _crewman}
+    }
     }
 };
 if !(_side in [west, east, resistance]) exitWith {false};
@@ -40,7 +45,9 @@ private _status = if (_savedClass isNotEqualTo "" && {_savedClass isNotEqualTo _
 _registry set [_id, createHashMapFromArray [
     ["id", _id], ["kind", _kind], ["object", _object],
     ["side", _side], ["class", _className], ["savedClass", _savedClass],
-    ["registeredAt", diag_tickTime], ["status", _status]
+    ["registeredAt", diag_tickTime], ["status", _status],
+    ["autoRespawn", _autoRespawn], ["metadata", +_metadata],
+    ["lastSavedState", _existing getOrDefault ["lastSavedState", []]]
 ]];
 _object setVariable ["rav_campaign_persistent_id", _id, true];
 missionNamespace setVariable ["rav_campaign_assets", _registry];

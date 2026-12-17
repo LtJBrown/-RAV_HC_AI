@@ -41,16 +41,8 @@ private _sideData = [];
         private _resourceData = [];
         {_resourceData pushBack [_x, _resources get _x];} forEach (keys _resources);
 
-        private _assetRegistry = missionNamespace getVariable ["rav_campaign_assets", createHashMap];
+        // Asset records are global, not duplicated into every side image.
         private _assetData = [];
-        {
-            private _asset = _assetRegistry get _x;
-            _assetData pushBack [
-                _x,
-                _asset getOrDefault ["kind", "OBJECT"],
-                _asset getOrDefault ["class", ""]
-            ];
-        } forEach (keys _assetRegistry);
 
         private _events = missionNamespace getVariable ["rav_campaign_events", []];
         private _eventData = [];
@@ -95,6 +87,40 @@ private _sideData = [];
     };
 } forEach [west, east, resistance];
 
+private _assetRegistry = missionNamespace getVariable ["rav_campaign_assets", createHashMap];
+private _persistentAssetData = [];
+{
+    private _asset = _assetRegistry get _x;
+    private _state = [_asset] call rav_fnc_captureCampaignAssetState;
+    if (count _state isEqualTo 0) then {
+        // Preserve the last good snapshot if a mission script deleted the object.
+        _state = _asset getOrDefault ["lastSavedState", []];
+    } else {
+        _asset set ["lastSavedState", _state];
+        _assetRegistry set [_x, _asset];
+    };
+    private _metadata = _asset getOrDefault ["metadata", []];
+    if ((_asset getOrDefault ["kind", ""]) isEqualTo "AIRCRAFT_WRECK") then {
+        private _wreckRecord = (missionNamespace getVariable ["rav_aircraft_wrecks", createHashMap]) getOrDefault [_x, createHashMap];
+        _metadata = [
+            _wreckRecord getOrDefault ["sourceAssetId", _metadata param [0, ""]],
+            _wreckRecord getOrDefault ["status", _metadata param [1, "AVAILABLE"]]
+        ];
+    };
+    _persistentAssetData pushBack [
+        _x,
+        _asset getOrDefault ["kind", "OBJECT"],
+        _asset getOrDefault ["class", ""],
+        str (_asset getOrDefault ["side", sideUnknown]),
+        _asset getOrDefault ["autoRespawn", false],
+        _state,
+        _metadata
+    ];
+} forEach (keys _assetRegistry);
+missionNamespace setVariable ["rav_campaign_assets", _assetRegistry];
+
+private _operationsData = [] call rav_fnc_captureCampaignOperations;
+
 private _sectorDefinitions = missionNamespace getVariable ["rav_sector_definitions", createHashMap];
 private _sectorData = [];
 {
@@ -123,10 +149,12 @@ private _ownershipData = [];
 } forEach (keys _sectorStates);
 
 [
-    missionNamespace getVariable ["rav_campaign_schema_version", 2],
+    3,
     missionNamespace getVariable ["rav_campaign_id", "RAV_CAMPAIGN"],
     systemTimeUTC,
     _sideData,
     _sectorData,
-    _ownershipData
+    _ownershipData,
+    _persistentAssetData,
+    _operationsData
 ]

@@ -1,0 +1,63 @@
+diff --git a/addons/rav_commander/config.cpp b/addons/rav_commander/config.cpp
+index 8bc560f..f23de71 100644
+--- a/addons/rav_commander/config.cpp
++++ b/addons/rav_commander/config.cpp
+@@ -8,6 +8,6 @@ class CfgPatches {
+         requiredVersion = 2.14;
+         requiredAddons[] = {"rav_core", "rav_transport", "rav_logistics", "rav_fire_support", "rav_aviation"};
+         author = "RAV HC AI Development";
+-        version = "3.7.0";
++        version = "3.7.1";
+     };
+ };
+diff --git a/addons/rav_commander/functions/fnc_filterCommanderState.sqf b/addons/rav_commander/functions/fnc_filterCommanderState.sqf
+index 9da6dd3..b6dee36 100644
+--- a/addons/rav_commander/functions/fnc_filterCommanderState.sqf
++++ b/addons/rav_commander/functions/fnc_filterCommanderState.sqf
+@@ -46,8 +46,7 @@ if (_contacts isEqualType []) then {
+     "rav_combat_support_requests", "rav_reinforcement_requests", "rav_transport_requests",
+     "rav_supply_requests", "rav_supply_deliveries",
+     "rav_artillery_batteries", "rav_fire_missions", "rav_artillery_no_fire_zones",
+-    "rav_air_assets", "rav_air_missions", "rav_landing_zones",
+-    "rav_campaign_assets"
++    "rav_air_assets", "rav_air_missions", "rav_landing_zones"
+ ];
+ 
+ {
+@@ -59,7 +58,7 @@ if (_contacts isEqualType []) then {
+     "rav_supply_requests", "rav_supply_deliveries", "rav_artillery_batteries",
+     "rav_fire_missions", "rav_artillery_no_fire_zones", "rav_air_assets",
+     "rav_air_missions", "rav_landing_zones", "rav_campaign_resources",
+-    "rav_campaign_memory", "rav_campaign_assets", "rav_campaign_persistent_manifest"
++    "rav_campaign_memory"
+ ];
+ if (isNil {_state get "rav_objectives"}) then {_state set ["rav_objectives", []];};
+ if (isNil {_state get "rav_intel_contacts"}) then {_state set ["rav_intel_contacts", []];};
+diff --git a/addons/rav_commander/functions/fnc_isCommanderGlobalVariable.sqf b/addons/rav_commander/functions/fnc_isCommanderGlobalVariable.sqf
+index d744d2a..ff25280 100644
+--- a/addons/rav_commander/functions/fnc_isCommanderGlobalVariable.sqf
++++ b/addons/rav_commander/functions/fnc_isCommanderGlobalVariable.sqf
+@@ -28,5 +28,10 @@ _name in [
+     "rav_campaign_schema_version",
+     "rav_campaign_last_save_at",
+     "rav_campaign_last_save_status",
+-    "rav_campaign_reconcile_report"
++    "rav_campaign_reconcile_report",
++    "rav_campaign_assets",
++    "rav_campaign_persistent_manifest",
++    "rav_aircraft_wrecks",
++    "rav_air_recovery_assets",
++    "rav_aircraft_salvage_requests"
+ ]
+diff --git a/addons/rav_core/config.cpp b/addons/rav_core/config.cpp
+index 5c7d2ae..24c84db 100644
+--- a/addons/rav_core/config.cpp
++++ b/addons/rav_core/config.cpp
+@@ -8,6 +8,6 @@ class CfgPatches {
+         requiredVersion = 2.14;
+         requiredAddons[] = {"cba_main", "rav_main"};
+         author = "RAV HC AI Development";
+-        version = "3.7.0";
++        version = "3.7.1";
+     };
+ };

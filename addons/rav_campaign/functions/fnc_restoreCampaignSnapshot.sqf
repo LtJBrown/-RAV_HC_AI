@@ -1,17 +1,18 @@
 /*
     Restore a versioned campaign snapshot after commander instances exist.
-    Mission units/vehicles are not recreated; stable persistent IDs must be
-    registered again by mission initialization before reconciliation.
+    Schema 3 restores serializable object state and a global persistent manifest;
+    live object handles are rebound or recreated from stable IDs.
 */
 if (!isServer) exitWith {false};
 params [["_snapshot", [], [[]]]];
 if (count _snapshot < 6) exitWith {false};
 private _schema = _snapshot param [0, 0, [0]];
 private _campaignId = _snapshot param [1, "", [""]];
-if !(_schema in [1, 2]) exitWith {false};
+if !(_schema in [1, 2, 3]) exitWith {false};
 if (_campaignId isNotEqualTo (missionNamespace getVariable ["rav_campaign_id", "RAV_CAMPAIGN"])) exitWith {false};
 
 private _sideData = _snapshot param [3, [], [[]]];
+private _legacyAssetRows = [];
 {
     private _entry = _x;
     private _sideId = _entry param [0, "", [""]];
@@ -22,6 +23,12 @@ private _sideData = _snapshot param [3, [], [[]]];
     private _supplyData = _entry param [5, [], [[]]];
     private _resourceData = _entry param [6, [], [[]]];
     private _assetData = _entry param [7, [], [[]]];
+    if (_schema < 3) then {
+        {
+            _x params ["_legacyId", "_legacyKind", "_legacyClass"];
+            _legacyAssetRows pushBack [_legacyId, _legacyKind, _legacyClass, "UNKNOWN", false, [], []];
+        } forEach _assetData;
+    };
     private _eventData = _entry param [8, [], [[]]];
     private _memoryData = _entry param [9, [], [[]]];
     private _callsign = _entry param [10, "", [""]];
@@ -88,19 +95,10 @@ private _sideData = _snapshot param [3, [], [[]]];
                 };
             } forEach _supplyData;
 
-            private _resources = createHashMap;
+            private _resources = missionNamespace getVariable ["rav_campaign_resources", createHashMap];
             {_resources set [_x select 0, _x select 1];} forEach _resourceData;
             missionNamespace setVariable ["rav_campaign_resources", _resources];
 
-            private _manifest = createHashMap;
-            {
-                _x params ["_id", "_kind", "_class"];
-                _manifest set [_id, createHashMapFromArray [
-                    ["id", _id], ["kind", _kind], ["class", _class],
-                    ["side", sideUnknown], ["status", "AWAITING_REBIND"]
-                ]];
-            } forEach _assetData;
-            missionNamespace setVariable ["rav_campaign_persistent_manifest", _manifest];
             missionNamespace setVariable ["rav_campaign_events", +_eventData];
             if (count _memoryData >= 4) then {
                 missionNamespace setVariable ["rav_campaign_memory", createHashMapFromArray [
@@ -119,6 +117,23 @@ private _sideData = _snapshot param [3, [], [[]]];
         ]
     ] call rav_fnc_withCommanderInstance;
 } forEach _sideData;
+
+private _assetRows = if (_schema >= 3) then {_snapshot param [6, [], [[]]]} else {_legacyAssetRows};
+private _manifest = createHashMap;
+{
+    _x params ["_id", "_kind", "_class", "_sideText", "_autoRespawn", "_state", "_metadata"];
+    if (_id isNotEqualTo "") then {
+        private _side = switch (toUpper _sideText) do {
+            case "WEST": {west}; case "EAST": {east}; case "GUER": {resistance}; default {sideUnknown};
+        };
+        _manifest set [_id, createHashMapFromArray [
+            ["id", _id], ["kind", _kind], ["class", _class], ["side", _side],
+            ["autoRespawn", _autoRespawn], ["state", _state],
+            ["metadata", _metadata], ["status", "AWAITING_REBIND"]
+        ]];
+    };
+} forEach _assetRows;
+missionNamespace setVariable ["rav_campaign_persistent_manifest", _manifest];
 
 private _sectorData = _snapshot param [4, [], [[]]];
 private _definitions = createHashMap;

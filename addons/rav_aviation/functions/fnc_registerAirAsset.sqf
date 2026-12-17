@@ -49,4 +49,31 @@ _assets set [_id, createHashMapFromArray [
 _vehicle setVariable ["rav_air_asset_id", _id, true];
 _vehicle setVariable ["rav_air_asset_status", "AVAILABLE", true];
 missionNamespace setVariable ["rav_air_assets", _assets];
+
+// Campaign persistence records the aircraft by the same stable mission ID.
+if (isClass (configFile >> "CfgPatches" >> "rav_campaign")) then {
+    [_id, "AIRCRAFT", _vehicle, true, [_role, _priority, _actualCapacity, _minimumFuel]] call rav_fnc_registerPersistentAsset;
+};
+
+// Killed is local to the registered server-local aircraft. Keep the actual
+// destroyed airframe as a salvageable wreck and mark the flight asset LOST.
+if (isNil {_vehicle getVariable "rav_air_killed_eh"}) then {
+    private _killedEH = _vehicle addEventHandler ["Killed", {
+        params ["_wreck"];
+        if (isServer) then {
+            private _assetId = _wreck getVariable ["rav_air_asset_id", ""];
+            private _airAssetsNow = missionNamespace getVariable ["rav_air_assets", createHashMap];
+            private _assetNow = _airAssetsNow getOrDefault [_assetId, createHashMap];
+            if (count _assetNow > 0) then {
+                _assetNow set ["status", "LOST"];
+                _assetNow set ["missionId", ""];
+                _airAssetsNow set [_assetId, _assetNow];
+                missionNamespace setVariable ["rav_air_assets", _airAssetsNow];
+                [format ["%1_WRECK", _assetId], _wreck, _assetNow getOrDefault ["side", sideUnknown], _assetId]
+                    call rav_fnc_registerAircraftWreck;
+            };
+        };
+    }];
+    _vehicle setVariable ["rav_air_killed_eh", _killedEH];
+};
 true

@@ -12,7 +12,7 @@ class CfgPatches {
         requiredVersion = 2.14;
         requiredAddons[] = {"A3_Modules_F", "rav_core", "rav_transport", "rav_logistics"};
         author = "RAV HC AI Development";
-        version = "3.6.0";
+        version = "3.6.1";
     };
 };
 
@@ -21,6 +21,11 @@ class CfgFunctions {
         class aviation {
             file = "\z\rav\addons\aviation\functions";
             class registerAirAsset {};
+            class registerAircraftWreck {};
+            class unregisterAircraftWreck {};
+            class registerAircraftRecoveryAsset {};
+            class requestAircraftSalvage {};
+            class processAircraftSalvage {};
             class unregisterAirAsset {};
             class registerLandingZone {};
             class isLandingZoneValid {};

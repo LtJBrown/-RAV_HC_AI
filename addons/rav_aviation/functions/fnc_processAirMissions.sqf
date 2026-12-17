@@ -405,4 +405,7 @@ _ordered sort true;
 
 missionNamespace setVariable ["rav_air_assets", _assets];
 missionNamespace setVariable ["rav_air_missions", _missions];
+private _salvageStats = call rav_fnc_processAircraftSalvage;
+_stats set ["aircraftSalvage", _salvageStats];
+missionNamespace setVariable ["rav_aircraft_salvage_cycle_stats", _salvageStats];
 _stats

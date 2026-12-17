@@ -45,4 +45,7 @@ _batteries set [_id, createHashMapFromArray [
 _gun setVariable ["rav_artillery_battery_id", _id, true];
 _gun setVariable ["rav_artillery_battery_side", _side, true];
 missionNamespace setVariable ["rav_artillery_batteries", _batteries];
+if (isClass (configFile >> "CfgPatches" >> "rav_campaign")) then {
+    [_id, "ARTILLERY", _gun, true, [_priority, _minimumReserve, _maxRange]] call rav_fnc_registerPersistentAsset;
+};
 true

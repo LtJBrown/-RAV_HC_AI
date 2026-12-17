@@ -1,0 +1,38 @@
+RAV HC AI 3.6.1 / 3.7.1 — LOCAL UPGRADE
+
+BASE: GitHub LtJBrown/-RAV_HC_AI, branch main, commit 075140c4935a5c0f164262d68a8b6248382f9be7
+
+IMPORTANT: The GitHub main branch contains the 3.5–3.7 addon source bundle, but the core integration patches are separate files and have not been applied to main. Apply them in this exact order from the repository root after copying the addon source folders in this package:
+
+1. integration_3.5.0_artillery.patch
+2. integration_3.6.0_aviation.patch
+3. integration_3.7.0_campaign.patch
+4. integration_3.7.1_persistence.patch
+
+Use `git apply --check <patch>` before each `git apply <patch>`.
+
+REPLACE/ADD SOURCE:
+- Replace addons/rav_aviation with this package's addons/rav_aviation.
+- Replace addons/rav_campaign with this package's addons/rav_campaign.
+- Retain addons/rav_fire_support from the 3.5.0 source bundle; it is included here for a complete ordered build bundle.
+- Apply all four integration patches above.
+
+REBUILD THESE PBOs WITH ARMA 3 TOOLS ADDON BUILDER:
+- rav_fire_support
+- rav_aviation
+- rav_campaign
+- rav_commander
+- rav_core
+
+Keep each addon's `$PBOPREFIX$` unchanged. Synchronize the updated mod/PBO set on the server and all clients.
+
+TESTS:
+- tests/aircraft_salvage_smoke.sqf
+- tests/campaign_persistence_smoke.sqf
+- tests/artillery_system_smoke.sqf
+- tests/aviation_system_smoke.sqf
+- tests/MILESTONE_TEST_MATRIX_3.5_TO_3.7.md
+
+The included smoke tests are non-destructive source/runtime checks. They do not prove real towing, vehicle creation, saved loadouts, magazine consumption, AI pathing, multiplayer locality, or server-profile persistence. Complete the dedicated-server restart matrix before production use.
+
+GitHub branch/commit creation was unavailable to the connected integration (403 Resource not accessible by integration). This package is a local source/patch build; it has not been pushed to GitHub.

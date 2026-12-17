@@ -8,7 +8,7 @@ class CfgPatches {
         requiredVersion = 2.14;
         requiredAddons[] = {"A3_Modules_F", "rav_core", "rav_commander", "rav_editor"};
         author = "RAV HC AI Development";
-        version = "3.7.0";
+        version = "3.7.1";
     };
 };
 
@@ -25,6 +25,10 @@ class CfgFunctions {
             class restoreCampaignSnapshot {};
             class reconcileCampaignAssets {};
             class registerPersistentAsset {};
+            class captureCampaignAssetState {};
+            class restoreCampaignAssetState {};
+            class captureCampaignOperations {};
+            class restoreCampaignOperations {};
             class adjustCampaignResource {};
             class recordCampaignEvent {};
             class campaignLoop {};
@@ -81,7 +85,7 @@ class CfgVehicles {
             };
         };
         class ModuleDescription: ModuleDescription {
-            description = "Enables versioned server-profile persistence for strategic campaign state. Saved data contains safe identifiers and scalar values, not Arma object handles.";
+            description = "Enables versioned server-profile persistence for strategic state, opted-in vehicle state, crew/loadouts, waypoints and resumable operation queues. Object handles are re-bound or recreated from stable IDs.";
             sync[] = {};
         };
     };
