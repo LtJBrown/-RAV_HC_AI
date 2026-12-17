@@ -1,0 +1,118 @@
+diff --git a/addons/rav_commander/config.cpp b/addons/rav_commander/config.cpp
+--- a/addons/rav_commander/config.cpp
++++ b/addons/rav_commander/config.cpp
+@@ -10,3 +10,3 @@
+         author = "RAV HC AI Development";
+-        version = "3.6.0";
++        version = "3.7.0";
+     };
+diff --git a/addons/rav_core/config.cpp b/addons/rav_core/config.cpp
+--- a/addons/rav_core/config.cpp
++++ b/addons/rav_core/config.cpp
+@@ -10,2 +10,3 @@
+         author = "RAV HC AI Development";
++        version = "3.7.0";
+     };
+diff --git a/addons/rav_commander/functions/fnc_isCommanderGlobalVariable.sqf b/addons/rav_commander/functions/fnc_isCommanderGlobalVariable.sqf
+--- a/addons/rav_commander/functions/fnc_isCommanderGlobalVariable.sqf
++++ b/addons/rav_commander/functions/fnc_isCommanderGlobalVariable.sqf
+@@ -19,5 +19,14 @@
+     "rav_sector_definitions",
+     "rav_sector_control_state",
+     "rav_editor_sector_sequence",
+-    "rav_airspace_zones"
++    "rav_airspace_zones",
++    "rav_campaign_enabled",
++    "rav_campaign_id",
++    "rav_campaign_save_interval",
++    "rav_campaign_save_on_end",
++    "rav_campaign_bootstrap_complete",
++    "rav_campaign_schema_version",
++    "rav_campaign_last_save_at",
++    "rav_campaign_last_save_status",
++    "rav_campaign_reconcile_report"
+ ]
+diff --git a/addons/rav_core/functions/fnc_serverLoop.sqf b/addons/rav_core/functions/fnc_serverLoop.sqf
+--- a/addons/rav_core/functions/fnc_serverLoop.sqf
++++ b/addons/rav_core/functions/fnc_serverLoop.sqf
+@@ -20,6 +20,21 @@
+ sleep (((missionNamespace getVariable ["rav_startup_delay", 0]) max 0) min 3600);
+ [] call rav_fnc_initCommanderInstances;
+ 
++// Campaign restoration must complete after side instances are created and before
++// the scheduler is allowed to issue its first autonomous orders.
++if (isClass (configFile >> "CfgPatches" >> "rav_campaign")) then {
++    [] call rav_fnc_initializeCampaign;
++    private _campaignDeadline = diag_tickTime + 30;
++    waitUntil {
++        sleep 0.1;
++        (missionNamespace getVariable ["rav_campaign_bootstrap_complete", false]) ||
++        {diag_tickTime >= _campaignDeadline}
++    };
++    if !(missionNamespace getVariable ["rav_campaign_bootstrap_complete", false]) then {
++        ["Campaign restoration timed out; commander instances will run from mission defaults."] call rav_fnc_log;
++    };
++};
++
+ while {missionNamespace getVariable ["rav_core_initialized", false]} do {
+     if (missionNamespace getVariable ["rav_core_enabled", true]) then {
+         private _instances = missionNamespace getVariable ["rav_commander_instances", createHashMap];
+diff --git a/addons/rav_commander/functions/fnc_filterCommanderState.sqf b/addons/rav_commander/functions/fnc_filterCommanderState.sqf
+--- a/addons/rav_commander/functions/fnc_filterCommanderState.sqf
++++ b/addons/rav_commander/functions/fnc_filterCommanderState.sqf
+@@ -25,10 +25,15 @@
+         private _filtered = createHashMap;
+         {
+             private _record = _source get _x;
+-            private _recordSide = if (_record isEqualType createHashMap) then {_record getOrDefault ["side", sideUnknown]} else {sideUnknown};
++            private _recordSide = if (_record isEqualType createHashMap) then {
++                _record getOrDefault ["side", sideUnknown]
++            } else {sideUnknown};
+             if (
+                 _record isEqualType createHashMap &&
+-                {_recordSide isEqualTo _side || {_variableName isEqualTo "rav_artillery_no_fire_zones" && {_recordSide isEqualTo sideUnknown}}}
++                {
++                    _recordSide isEqualTo _side ||
++                    {_variableName isEqualTo "rav_artillery_no_fire_zones" && {_recordSide isEqualTo sideUnknown}}
++                }
+             ) then {
+                 _filtered set [_x, _record];
+             };
+@@ -41,21 +46,24 @@
+     "rav_combat_support_requests", "rav_reinforcement_requests", "rav_transport_requests",
+     "rav_supply_requests", "rav_supply_deliveries",
+     "rav_artillery_batteries", "rav_fire_missions", "rav_artillery_no_fire_zones",
+-    "rav_air_assets", "rav_air_missions", "rav_landing_zones"
++    "rav_air_assets", "rav_air_missions", "rav_landing_zones",
++    "rav_campaign_assets"
+ ];
+ 
++{
++    if (isNil {_state get _x}) then {_state set [_x, createHashMap];};
++} forEach [
++    "rav_commander_assignments", "rav_combat_assets", "rav_reinforcement_reserves",
++    "rav_transport_assets", "rav_supply_points", "rav_vehicle_recovery_assets",
++    "rav_combat_support_requests", "rav_reinforcement_requests", "rav_transport_requests",
++    "rav_supply_requests", "rav_supply_deliveries", "rav_artillery_batteries",
++    "rav_fire_missions", "rav_artillery_no_fire_zones", "rav_air_assets",
++    "rav_air_missions", "rav_landing_zones", "rav_campaign_resources",
++    "rav_campaign_memory", "rav_campaign_assets", "rav_campaign_persistent_manifest"
++];
+ if (isNil {_state get "rav_objectives"}) then {_state set ["rav_objectives", []];};
+ if (isNil {_state get "rav_intel_contacts"}) then {_state set ["rav_intel_contacts", []];};
+-if (isNil {_state get "rav_commander_assignments"}) then {_state set ["rav_commander_assignments", createHashMap];};
+-if (isNil {_state get "rav_combat_assets"}) then {_state set ["rav_combat_assets", createHashMap];};
+-if (isNil {_state get "rav_reinforcement_reserves"}) then {_state set ["rav_reinforcement_reserves", createHashMap];};
+-if (isNil {_state get "rav_transport_assets"}) then {_state set ["rav_transport_assets", createHashMap];};
+-if (isNil {_state get "rav_supply_points"}) then {_state set ["rav_supply_points", createHashMap];};
+-if (isNil {_state get "rav_vehicle_recovery_assets"}) then {_state set ["rav_vehicle_recovery_assets", createHashMap];};
+-{ if (isNil {_state get _x}) then {_state set [_x, createHashMap];}; } forEach [
+-    "rav_combat_support_requests", "rav_reinforcement_requests", "rav_transport_requests",
+-    "rav_supply_requests", "rav_supply_deliveries",
+-    "rav_artillery_batteries", "rav_fire_missions", "rav_artillery_no_fire_zones",
+-    "rav_air_assets", "rav_air_missions", "rav_landing_zones"
+-];
++if (isNil {_state get "rav_campaign_events"}) then {_state set ["rav_campaign_events", []];};
++if (isNil {_state get "rav_counter_battery_enabled"}) then {_state set ["rav_counter_battery_enabled", false];};
++if (isNil {_state get "rav_counter_battery_requires_approval"}) then {_state set ["rav_counter_battery_requires_approval", true];};
+ _state

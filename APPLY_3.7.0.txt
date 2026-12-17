@@ -1,0 +1,17 @@
+RAV HC AI 3.7.0 — PERSISTENT BATTLEFIELD
+
+Prerequisite: 3.6.0 Aviation source installed.
+1. Extract addons/rav_campaign into the source tree.
+2. Apply integration_3.7.0_campaign.patch from the repository root.
+3. Build rav_campaign.pbo, rav_core.pbo and rav_commander.pbo.
+4. Add one RAV Persistent Campaign Eden module and select a stable Campaign ID.
+5. Ensure the dedicated server profile persists between restarts.
+6. Re-register mission-owned persistent objects by stable ID during startup.
+7. Run tests/campaign_persistence_smoke.sqf.
+
+The overlays/ directory contains full replacement copies of the three files
+changed by integration_3.7.0_campaign.patch. Use those only as an alternative
+manual replacement if you are not applying the patch; do not apply both.
+
+Do not assume vehicle/group object handles are serialized. Missing assets are
+reported as MISSING and are not spawned.

@@ -1,0 +1,9 @@
+RAV HC AI 3.5.0 — ARTILLERY/FIRE SUPPORT
+
+1. Extract addons/rav_fire_support into the source tree.
+2. Apply integration_3.5.0_artillery.patch from repository root.
+3. Build rav_fire_support.pbo and rav_commander.pbo.
+4. Synchronize PBO versions across server and clients.
+5. Run tests/artillery_system_smoke.sqf on the server. Smoke test queues and aborts a held mission; it does not fire.
+
+Do not install 3.6/3.7 integrations until the prior milestone is applied.

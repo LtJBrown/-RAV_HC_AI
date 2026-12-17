@@ -1,0 +1,63 @@
+diff --git a/addons/rav_commander/config.cpp b/addons/rav_commander/config.cpp
+--- a/addons/rav_commander/config.cpp
++++ b/addons/rav_commander/config.cpp
+@@ -8,3 +8,3 @@
+         requiredVersion = 2.14;
+-        requiredAddons[] = {"rav_core", "rav_transport", "rav_logistics", "rav_fire_support"};
++        requiredAddons[] = {"rav_core", "rav_transport", "rav_logistics", "rav_fire_support", "rav_aviation"};
+         author = "RAV HC AI Development";
+diff --git a/addons/rav_commander/config.cpp b/addons/rav_commander/config.cpp
+--- a/addons/rav_commander/config.cpp
++++ b/addons/rav_commander/config.cpp
+@@ -10,3 +10,3 @@
+         author = "RAV HC AI Development";
+-        version = "3.5.0";
++        version = "3.6.0";
+     };
+diff --git a/addons/rav_commander/functions/fnc_filterCommanderState.sqf b/addons/rav_commander/functions/fnc_filterCommanderState.sqf
+--- a/addons/rav_commander/functions/fnc_filterCommanderState.sqf
++++ b/addons/rav_commander/functions/fnc_filterCommanderState.sqf
+@@ -40,7 +40,8 @@
+     "rav_supply_points", "rav_vehicle_recovery_assets", "rav_commander_assignments",
+     "rav_combat_support_requests", "rav_reinforcement_requests", "rav_transport_requests",
+     "rav_supply_requests", "rav_supply_deliveries",
+-    "rav_artillery_batteries", "rav_fire_missions", "rav_artillery_no_fire_zones"
++    "rav_artillery_batteries", "rav_fire_missions", "rav_artillery_no_fire_zones",
++    "rav_air_assets", "rav_air_missions", "rav_landing_zones"
+ ];
+ 
+ if (isNil {_state get "rav_objectives"}) then {_state set ["rav_objectives", []];};
+@@ -54,6 +55,7 @@
+ { if (isNil {_state get _x}) then {_state set [_x, createHashMap];}; } forEach [
+     "rav_combat_support_requests", "rav_reinforcement_requests", "rav_transport_requests",
+     "rav_supply_requests", "rav_supply_deliveries",
+-    "rav_artillery_batteries", "rav_fire_missions", "rav_artillery_no_fire_zones"
++    "rav_artillery_batteries", "rav_fire_missions", "rav_artillery_no_fire_zones",
++    "rav_air_assets", "rav_air_missions", "rav_landing_zones"
+ ];
+ _state
+diff --git a/addons/rav_commander/functions/fnc_runCommander.sqf b/addons/rav_commander/functions/fnc_runCommander.sqf
+--- a/addons/rav_commander/functions/fnc_runCommander.sqf
++++ b/addons/rav_commander/functions/fnc_runCommander.sqf
+@@ -51,2 +51,3 @@
+ private _artilleryState = call rav_fnc_processArtillery;
++private _airMissionState = call rav_fnc_processAirMissions;
+ 
+diff --git a/addons/rav_commander/functions/fnc_runCommander.sqf b/addons/rav_commander/functions/fnc_runCommander.sqf
+--- a/addons/rav_commander/functions/fnc_runCommander.sqf
++++ b/addons/rav_commander/functions/fnc_runCommander.sqf
+@@ -108,2 +108,3 @@
+ _state set ["artilleryState", _artilleryState];
++_state set ["airMissionState", _airMissionState];
+ missionNamespace setVariable ["rav_core_state", _state];
+diff --git a/addons/rav_commander/functions/fnc_isCommanderGlobalVariable.sqf b/addons/rav_commander/functions/fnc_isCommanderGlobalVariable.sqf
+--- a/addons/rav_commander/functions/fnc_isCommanderGlobalVariable.sqf
++++ b/addons/rav_commander/functions/fnc_isCommanderGlobalVariable.sqf
+@@ -18,5 +18,6 @@
+     "rav_editor_supply_sequence",
+     "rav_sector_definitions",
+     "rav_sector_control_state",
+-    "rav_editor_sector_sequence"
++    "rav_editor_sector_sequence",
++    "rav_airspace_zones"
+ ]

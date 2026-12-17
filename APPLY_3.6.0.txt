@@ -1,0 +1,11 @@
+RAV HC AI 3.6.0 — AVIATION WARFARE
+
+Prerequisite: 3.5.0 installed.
+1. Extract addons/rav_aviation into the source tree.
+2. Apply integration_3.6.0_aviation.patch from repository root.
+3. Build rav_aviation.pbo and rav_commander.pbo.
+4. Synchronize PBO versions across server and clients.
+5. Place RAV Aircraft, Landing Zone, and optional No-Fly Zone Eden modules.
+6. Run tests/aviation_system_smoke.sqf on the server.
+
+Aircraft type, LZ, boarding, landing, and locality behavior require live tests.

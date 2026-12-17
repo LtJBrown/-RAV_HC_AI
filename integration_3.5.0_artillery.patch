@@ -1,0 +1,75 @@
+diff --git a/addons/rav_commander/config.cpp b/addons/rav_commander/config.cpp
+--- a/addons/rav_commander/config.cpp
++++ b/addons/rav_commander/config.cpp
+@@ -8,3 +8,3 @@
+         requiredVersion = 2.14;
+-        requiredAddons[] = {"rav_core", "rav_transport", "rav_logistics"};
++        requiredAddons[] = {"rav_core", "rav_transport", "rav_logistics", "rav_fire_support"};
+         author = "RAV HC AI Development";
+diff --git a/addons/rav_commander/config.cpp b/addons/rav_commander/config.cpp
+--- a/addons/rav_commander/config.cpp
++++ b/addons/rav_commander/config.cpp
+@@ -10,3 +10,3 @@
+         author = "RAV HC AI Development";
+-        version = "3.4.0";
++        version = "3.5.0";
+     };
+diff --git a/addons/rav_commander/functions/fnc_filterCommanderState.sqf b/addons/rav_commander/functions/fnc_filterCommanderState.sqf
+--- a/addons/rav_commander/functions/fnc_filterCommanderState.sqf
++++ b/addons/rav_commander/functions/fnc_filterCommanderState.sqf
+@@ -25,7 +25,11 @@
+         private _filtered = createHashMap;
+         {
+             private _record = _source get _x;
+-            if (_record isEqualType createHashMap && {(_record getOrDefault ["side", sideUnknown]) isEqualTo _side}) then {
++            private _recordSide = if (_record isEqualType createHashMap) then {_record getOrDefault ["side", sideUnknown]} else {sideUnknown};
++            if (
++                _record isEqualType createHashMap &&
++                {_recordSide isEqualTo _side || {_variableName isEqualTo "rav_artillery_no_fire_zones" && {_recordSide isEqualTo sideUnknown}}}
++            ) then {
+                 _filtered set [_x, _record];
+             };
+         } forEach (keys _source);
+@@ -35,7 +39,8 @@
+     "rav_combat_assets", "rav_reinforcement_reserves", "rav_transport_assets",
+     "rav_supply_points", "rav_vehicle_recovery_assets", "rav_commander_assignments",
+     "rav_combat_support_requests", "rav_reinforcement_requests", "rav_transport_requests",
+-    "rav_supply_requests", "rav_supply_deliveries"
++    "rav_supply_requests", "rav_supply_deliveries",
++    "rav_artillery_batteries", "rav_fire_missions", "rav_artillery_no_fire_zones"
+ ];
+ 
+ if (isNil {_state get "rav_objectives"}) then {_state set ["rav_objectives", []];};
+@@ -48,6 +53,7 @@
+ if (isNil {_state get "rav_vehicle_recovery_assets"}) then {_state set ["rav_vehicle_recovery_assets", createHashMap];};
+ { if (isNil {_state get _x}) then {_state set [_x, createHashMap];}; } forEach [
+     "rav_combat_support_requests", "rav_reinforcement_requests", "rav_transport_requests",
+-    "rav_supply_requests", "rav_supply_deliveries"
++    "rav_supply_requests", "rav_supply_deliveries",
++    "rav_artillery_batteries", "rav_fire_missions", "rav_artillery_no_fire_zones"
+ ];
+ _state
+diff --git a/addons/rav_commander/functions/fnc_runCommander.sqf b/addons/rav_commander/functions/fnc_runCommander.sqf
+--- a/addons/rav_commander/functions/fnc_runCommander.sqf
++++ b/addons/rav_commander/functions/fnc_runCommander.sqf
+@@ -49,2 +49,4 @@
+ private _supplyDeliveryChanges = call rav_fnc_processSupplyDeliveries;
++private _counterBatteryRequestsCreated = [_contacts] call rav_fnc_processCounterBattery;
++private _artilleryState = call rav_fnc_processArtillery;
+ 
+diff --git a/addons/rav_commander/functions/fnc_runCommander.sqf b/addons/rav_commander/functions/fnc_runCommander.sqf
+--- a/addons/rav_commander/functions/fnc_runCommander.sqf
++++ b/addons/rav_commander/functions/fnc_runCommander.sqf
+@@ -104,2 +104,4 @@
+ _state set ["supplyDeliveryStateChanges", _supplyDeliveryChanges];
++_state set ["counterBatteryRequestsCreated", _counterBatteryRequestsCreated];
++_state set ["artilleryState", _artilleryState];
+ missionNamespace setVariable ["rav_core_state", _state];
+diff --git a/addons/rav_commander/functions/fnc_classifyContact.sqf b/addons/rav_commander/functions/fnc_classifyContact.sqf
+--- a/addons/rav_commander/functions/fnc_classifyContact.sqf
++++ b/addons/rav_commander/functions/fnc_classifyContact.sqf
+@@ -11,2 +11,4 @@
+ if (_target isKindOf "Ship") exitWith { "NAVAL" };
++// Use public artillery config to identify guns for observer-side counter-battery reports.
++if (count (getArtilleryAmmo [_target]) > 0) exitWith { "ARTILLERY" };
+ if (_target isKindOf "StaticWeapon") exitWith { "STATIC_WEAPON" };
