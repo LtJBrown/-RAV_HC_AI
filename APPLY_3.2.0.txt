@@ -1,0 +1,20 @@
+RAV HC AI 3.2.0 — NATIVE EDEN MODULES
+
+1. Extract this archive into the RAV repository root.
+2. Apply integration_3.2.0_native_eden.patch from the repository root:
+      git apply integration_3.2.0_native_eden.patch
+3. Build addons/rav_editor as rav_editor.pbo with Arma 3 Tools / Addon Builder.
+   Preserve the $PBOPREFIX$ file; its value is z\rav\addons\editor.
+4. Include rav_editor.pbo in the mod's addons folder and load the RAV addons
+   plus CBA on the server and clients.
+5. Open Eden and find the modules under RAV Command & Control, RAV Force
+   Management, and RAV Logistics.
+6. Run tests/native_eden_modules_smoke.sqf in a disposable test mission.
+
+This patch does not require NR6-HAL or rav_compat. Do not load the original
+NR6-HAL PBO alongside the optional RAV compatibility addon in missions that
+still use legacy NR6 class identities.
+
+Validation performed for this source package: source/config delimiter checks,
+module-to-function registration checks, module-class inventory checks, and
+ZIP integrity checks. No PBO compilation or Arma runtime validation was done.

@@ -1,0 +1,98 @@
+diff --git a/addons/rav_commander/functions/fnc_buildPlan.sqf b/addons/rav_commander/functions/fnc_buildPlan.sqf
+index 7c42726..eadc382 100644
+--- a/addons/rav_commander/functions/fnc_buildPlan.sqf
++++ b/addons/rav_commander/functions/fnc_buildPlan.sqf
+@@ -50,6 +50,7 @@
+         {local _group} &&
+         {{alive _x} count units _group > 0} &&
+         {{isPlayer _x} count units _group isEqualTo 0} &&
++        {!(_group getVariable ["rav_commander_tasking_disabled", false])} &&
+         {!(_group getVariable ["rav_is_reserve", false])} &&
+         {!(_group getVariable ["rav_is_combat_asset", false])}
+     ) then {
+diff --git a/addons/rav_commander/functions/fnc_runCommander.sqf b/addons/rav_commander/functions/fnc_runCommander.sqf
+index 200d543..6845d3c 100644
+--- a/addons/rav_commander/functions/fnc_runCommander.sqf
++++ b/addons/rav_commander/functions/fnc_runCommander.sqf
+@@ -8,6 +8,16 @@ private _snapshot = [] call rav_fnc_collectSnapshot;
+ private _newSensorContacts = [_snapshot] call rav_fnc_scanContacts;
+ private _assessment = [_snapshot] call rav_fnc_assessForces;
+ private _objectives = missionNamespace getVariable ["rav_objectives", []];
++// When native side commanders are placed, only enabled commander sides are
++// passed through the tactical pipeline. With no commander modules, preserve
++// the script-driven all-side behavior used by existing missions.
++private _commanderConfigs = missionNamespace getVariable ["rav_commander_configs", createHashMap];
++if (count _commanderConfigs > 0) then {
++    _objectives = _objectives select {
++        private _controller = _commanderConfigs getOrDefault [str (_x getOrDefault ["side", sideUnknown]), createHashMap];
++        _controller getOrDefault ["enabled", false]
++    };
++};
+ private _contacts = [] call rav_fnc_pruneContacts;
+ private _objectiveAssessments = [_snapshot, _objectives, _contacts] call rav_fnc_assessObjectives;
+ private _decisions = [_objectives, _objectiveAssessments] call rav_fnc_makeTacticalDecisions;
+diff --git a/addons/rav_core/XEH_preInit.sqf b/addons/rav_core/XEH_preInit.sqf
+index c958d2b..09dbd6c 100644
+--- a/addons/rav_core/XEH_preInit.sqf
++++ b/addons/rav_core/XEH_preInit.sqf
+@@ -1,4 +1,4 @@
+ // CBA XEH pre-init: state declarations only.
+ missionNamespace setVariable ["rav_core_initialized", false];
+-missionNamespace setVariable ["rav_core_version", "3.0.0"];
++missionNamespace setVariable ["rav_core_version", "3.2.0"];
+ missionNamespace setVariable ["rav_core_debug", false];
+diff --git a/addons/rav_core/functions/fnc_preInit.sqf b/addons/rav_core/functions/fnc_preInit.sqf
+index 418f28f..016a048 100644
+--- a/addons/rav_core/functions/fnc_preInit.sqf
++++ b/addons/rav_core/functions/fnc_preInit.sqf
+@@ -3,6 +3,6 @@
+     World-dependent initialization starts in fnc_postInit after functions load.
+ */
+ missionNamespace setVariable ["rav_core_initialized", false];
+-missionNamespace setVariable ["rav_core_version", "3.0.0"];
++missionNamespace setVariable ["rav_core_version", "3.2.0"];
+ missionNamespace setVariable ["rav_core_debug", false];
+ true
+diff --git a/addons/rav_core/functions/fnc_serverLoop.sqf b/addons/rav_core/functions/fnc_serverLoop.sqf
+index 209e1b8..35f7690 100644
+--- a/addons/rav_core/functions/fnc_serverLoop.sqf
++++ b/addons/rav_core/functions/fnc_serverLoop.sqf
+@@ -4,12 +4,29 @@
+ */
+ if (!isServer) exitWith {};
+ 
+-private _interval = 15;
++// If the native Eden addon is loaded, wait for its ordered module pass before
++// reading startup delay and scheduler settings. The timeout preserves startup
++// if an editor callback fails instead of blocking the commander indefinitely.
++if (isClass (configFile >> "CfgPatches" >> "rav_editor")) then {
++    private _bootstrapDeadline = diag_tickTime + 15;
++    waitUntil {
++        sleep 0.1;
++        (missionNamespace getVariable ["rav_editor_bootstrap_complete", false]) ||
++        {diag_tickTime >= _bootstrapDeadline}
++    };
++    if !(missionNamespace getVariable ["rav_editor_bootstrap_complete", false]) then {
++        ["Native Eden module bootstrap timed out; continuing with mission defaults."] call rav_fnc_log;
++    };
++};
++
++// Allow Eden Core/Commander Settings modules to configure startup and cadence.
++sleep (1 + ((missionNamespace getVariable ["rav_startup_delay", 0]) max 0));
++private _interval = ((missionNamespace getVariable ["rav_scheduler_interval", 15]) max 5) min 300;
+ 
+ while { missionNamespace getVariable ["rav_core_initialized", false] } do {
+     private _state = missionNamespace getVariable ["rav_core_state", createHashMap];
+ 
+-    if (_state getOrDefault ["running", false]) then {
++    if ((_state getOrDefault ["running", false]) && {missionNamespace getVariable ["rav_core_enabled", true]}) then {
+         private _cycle = (_state getOrDefault ["cycle", 0]) + 1;
+         _state set ["cycle", _cycle];
+         _state set ["lastCycleAt", diag_tickTime];
+@@ -19,5 +36,6 @@ while { missionNamespace getVariable ["rav_core_initialized", false] } do {
+         ["Commander scheduler cycle %1", [_cycle]] call rav_fnc_log;
+     };
+ 
++    _interval = ((missionNamespace getVariable ["rav_scheduler_interval", 15]) max 5) min 300;
+     sleep _interval;
+ };
