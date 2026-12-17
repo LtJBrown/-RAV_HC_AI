@@ -35,7 +35,8 @@ private _stats = createHashMapFromArray [
     ["serviceWaypointsIssued", 0], ["serviceLocalityWaits", 0],
     ["waitingForSupplyPoint", 0], ["assetsServicing", 0],
     ["serviceActions", 0], ["serviceCompleted", 0], ["requestsRequeued", 0],
-    ["assetsNeedingReinforcement", 0], ["expiredDuringService", 0]
+    ["assetsNeedingReinforcement", 0], ["expiredDuringService", 0],
+    ["crewReplacements", 0], ["awaitingCrew", 0]
 ];
 
 private _clearRequestEngagement = {
@@ -106,7 +107,11 @@ private _restoreAssetAndRequeue = {
     private _request = _requests getOrDefault [_requestId, createHashMap];
     private _requestStatus = _request getOrDefault ["status", ""];
     private _serviceState = _asset getOrDefault ["managementState", ""];
-    private _isServiceReturn = _serviceState in ["RETURNING_TO_SERVICE", "AWAITING_SUPPLY", "SERVICING", "WAIT_LOCALITY_SERVICE"];
+    private _isServiceReturn = _serviceState in ["RETURNING_TO_SERVICE", "AWAITING_SUPPLY", "SERVICING", "WAIT_LOCALITY_SERVICE", "AWAITING_CREW"];
+    private _isRecoveryLocked = _serviceState in [
+        "RECOVERY_APPROACHING", "RECOVERY_TOWING", "RECOVERY_DETACH_PENDING",
+        "AWAITING_RECOVERY", "AWAITING_EXTERNAL_RECOVERY", "LOST"
+    ];
 
     if (isNull _group || {{alive _x} count units _group isEqualTo 0}) then {
         if (_requestId isNotEqualTo "" && {count _request > 0} && {!(_requestStatus in ["RELEASED", "COMPLETE", "EXPIRED", "CANCELLED", "FAILED", "UNREGISTERED"])}) then {
@@ -169,10 +174,10 @@ private _restoreAssetAndRequeue = {
                     _asset set ["lastReadiness", _readiness];
                     private _vehicle = _readiness getOrDefault ["vehicle", objNull];
                     if (isNull _vehicle) then {
-                        private _crewedVehicleIndex = _liveVehicles findIf {
-                            {alive _x && {!isPlayer _x} && {local _x}} count crew _x > 0
-                        };
-                        if (_crewedVehicleIndex >= 0) then {_vehicle = _liveVehicles select _crewedVehicleIndex};
+                        // Recovery arrivals can be uncrewed while their surviving
+                        // crew are passengers in the recovery platform. Select the
+                        // registered vehicle for servicing even before re-boarding.
+                        if (count _liveVehicles > 0) then {_vehicle = _liveVehicles select 0};
                     };
                     private _role = toUpper (_asset getOrDefault ["role", "GENERAL"]);
                     private _ammoReserve = _reserveMap getOrDefault [_role, 1];
@@ -180,10 +185,14 @@ private _restoreAssetAndRequeue = {
                     private _needs = [];
                     if (!isNull _vehicle) then {
                         if ((fuel _vehicle) <= _fuelThreshold) then {_needs pushBack "FUEL"};
-                        if ((damage _vehicle) >= _damageThreshold) then {_needs pushBack "REPAIR"};
+                        if ((damage _vehicle) >= _damageThreshold || {!canMove _vehicle}) then {_needs pushBack "REPAIR"};
                         private _platformProfile = _readiness getOrDefault ["platformProfile", createHashMap];
+                        if (count _platformProfile isEqualTo 0) then {
+                            _platformProfile = [_vehicle] call rav_fnc_analyzeCombatPlatform;
+                        };
                         private _platformWeaponCount = _platformProfile getOrDefault ["weaponCount", 0];
-                        private _reserveEligibleRounds = _readiness getOrDefault ["reserveEligibleRounds", 0];
+                        private _turretSelection = [_platformProfile, _role, ""] call rav_fnc_selectCombatTurret;
+                        private _reserveEligibleRounds = _turretSelection getOrDefault ["reserveEligibleRounds", 0];
                         if (_platformWeaponCount > 0 && {_reserveEligibleRounds <= _ammoReserve}) then {_needs pushBack "AMMO"};
                     };
                     private _wounded = {alive _x && {damage _x >= 0.15}} count units _group;
@@ -191,14 +200,26 @@ private _restoreAssetAndRequeue = {
 
                     private _needsReinforcement = _casualtyRatio >= _casualtyThreshold && {_casualties > 0};
                     if (count _needs isEqualTo 0) then {
-                        [_assetId, _asset, _requestId, _request, _group, _needsReinforcement, (_requestStatus isEqualTo "EXPIRED") || {count _request > 0 && {(_request getOrDefault ["expiresAt", 1e12]) <= _now}}] call _restoreAssetAndRequeue;
-                        if ((_request getOrDefault ["expiresAt", 1e12]) <= _now && {count _request > 0}) then {
-                            _stats set ["expiredDuringService", (_stats get "expiredDuringService") + 1];
+                        private _crewRecovery = [_asset, _vehicle] call rav_fnc_replenishCombatAssetCrew;
+                        _stats set ["crewReplacements", (_stats get "crewReplacements") + (_crewRecovery getOrDefault ["replacements", 0])];
+                        if !(_crewRecovery getOrDefault ["ready", false]) then {
+                            _asset set ["managementState", "AWAITING_CREW"];
+                            _asset set ["status", "AWAITING_CREW"];
+                            _asset set ["crewRecoveryReason", _crewRecovery getOrDefault ["reason", "CREW_NOT_READY"]];
+                            _group setVariable ["rav_combat_asset_status", "AWAITING_CREW", true];
+                            _stats set ["awaitingCrew", (_stats get "awaitingCrew") + 1];
                         } else {
-                            _stats set ["serviceCompleted", (_stats get "serviceCompleted") + 1];
-                            if (count _request > 0) then {_stats set ["requestsRequeued", (_stats get "requestsRequeued") + 1]};
+                            _needsReinforcement = (_asset getOrDefault ["casualtyRatio", 0]) >= _casualtyThreshold
+                                && {(_asset getOrDefault ["casualties", 0]) > 0};
+                            [_assetId, _asset, _requestId, _request, _group, _needsReinforcement, (_requestStatus isEqualTo "EXPIRED") || {count _request > 0 && {(_request getOrDefault ["expiresAt", 1e12]) <= _now}}] call _restoreAssetAndRequeue;
+                            if ((_request getOrDefault ["expiresAt", 1e12]) <= _now && {count _request > 0}) then {
+                                _stats set ["expiredDuringService", (_stats get "expiredDuringService") + 1];
+                            } else {
+                                _stats set ["serviceCompleted", (_stats get "serviceCompleted") + 1];
+                                if (count _request > 0) then {_stats set ["requestsRequeued", (_stats get "requestsRequeued") + 1]};
+                            };
+                            if (_needsReinforcement) then {_stats set ["assetsNeedingReinforcement", (_stats get "assetsNeedingReinforcement") + 1]};
                         };
-                        if (_needsReinforcement) then {_stats set ["assetsNeedingReinforcement", (_stats get "assetsNeedingReinforcement") + 1]};
                     } else {
                         _asset set ["serviceCategories", +_needs];
                         _asset set ["managementState", "RETURNING_TO_SERVICE"];
@@ -311,7 +332,7 @@ private _restoreAssetAndRequeue = {
                     private _needs = [];
                     if (!isNull _vehicle) then {
                         if ((fuel _vehicle) <= _fuelThreshold) then {_needs pushBack "FUEL"};
-                        if ((damage _vehicle) >= _damageThreshold) then {_needs pushBack "REPAIR"};
+                        if ((damage _vehicle) >= _damageThreshold || {!canMove _vehicle}) then {_needs pushBack "REPAIR"};
                         private _platformProfile = _readiness getOrDefault ["platformProfile", createHashMap];
                         private _platformWeaponCount = _platformProfile getOrDefault ["weaponCount", 0];
                         private _reserveEligibleRounds = _readiness getOrDefault ["reserveEligibleRounds", 0];
@@ -386,7 +407,7 @@ private _restoreAssetAndRequeue = {
                 } else {
                     // Attrition is recorded even when automatic service is disabled.
                     // An idle depleted asset must not be offered to the allocator.
-                    if (_requestId isEqualTo "" && {_casualties > 0} && {_casualtyRatio >= _casualtyThreshold}) then {
+                    if (!_isRecoveryLocked && {_requestId isEqualTo ""} && {_casualties > 0} && {_casualtyRatio >= _casualtyThreshold}) then {
                         _asset set ["status", "NEEDS_REINFORCEMENT"];
                         _asset set ["managementState", "NEEDS_REINFORCEMENT"];
                         _group setVariable ["rav_combat_asset_status", "NEEDS_REINFORCEMENT", true];

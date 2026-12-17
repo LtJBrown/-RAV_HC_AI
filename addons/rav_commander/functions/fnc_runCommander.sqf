@@ -37,8 +37,11 @@ private _automaticReinforcementRequests = [_objectives, _objectiveAssessments] c
 private _reinforcementsDispatched = [_snapshot, _objectives, _decisions] call rav_fnc_processReinforcements;
 private _combinedArmsRequestsCreated = [_objectives, _decisions, _contacts] call rav_fnc_generateCombinedArmsRequests;
 private _combatSupportState = [_contacts] call rav_fnc_processCombatSupport;
-// Asset management runs after support allocation but before direct-fire
-// execution. A withdrawing asset is moved out of ON_STATION before fire orders.
+// Vehicle recovery advances before routine servicing; recovered vehicles then
+// enter the service/crew-replacement flow before they can return to the pool.
+private _combatAssetRecoveryState = call rav_fnc_processCombatAssetRecovery;
+// Asset management runs after recovery and support allocation but before
+// direct-fire execution. Withdrawing assets cannot receive new fire orders.
 private _combatAssetManagementState = call rav_fnc_manageCombatAssets;
 private _combatExecutionState = [_contacts] call rav_fnc_executeCombatSupport;
 private _transportChanges = call rav_fnc_processTransport;
@@ -88,6 +91,7 @@ _state set ["reinforcementRequestsCreated", _automaticReinforcementRequests];
 _state set ["reinforcementGroupsDispatched", _reinforcementsDispatched];
 _state set ["combinedArmsRequestsCreated", _combinedArmsRequestsCreated];
 _state set ["combatSupportState", _combatSupportState];
+_state set ["combatAssetRecoveryState", _combatAssetRecoveryState];
 _state set ["combatAssetManagementState", _combatAssetManagementState];
 _state set ["combatExecutionState", _combatExecutionState];
 _state set ["combatTargetClaims", _combatExecutionState getOrDefault ["activeTargetClaims", 0]];
@@ -123,7 +127,11 @@ if (
     {(_combatAssetManagementState getOrDefault ["serviceActions", 0]) > 0} ||
     {(_combatAssetManagementState getOrDefault ["serviceCompleted", 0]) > 0} ||
     {(_combatAssetManagementState getOrDefault ["assetsLost", 0]) > 0} ||
-    {(_combatAssetManagementState getOrDefault ["assetsNeedingReinforcement", 0]) > 0}
+    {(_combatAssetManagementState getOrDefault ["assetsNeedingReinforcement", 0]) > 0} ||
+    {(_combatAssetRecoveryState getOrDefault ["recoveryAssetsDispatched", 0]) > 0} ||
+    {(_combatAssetRecoveryState getOrDefault ["vehiclesTowed", 0]) > 0} ||
+    {(_combatAssetRecoveryState getOrDefault ["recoveryCompleted", 0]) > 0} ||
+    {(_combatAssetRecoveryState getOrDefault ["recoveryFailed", 0]) > 0}
 ) then {
     ["Commander cycle: %1 plans, %2 orders, %3 active, %4 arrived, %5 locality-waiting, %6 roles updated, %7 operation retasks, %8 objective phases changed, %9 failures, %10 terrain queries (%11 cache hits / %12 candidates), %13 approach queries (%14 visible samples), %15 overwatch LOS candidates of %16 evaluated, %17 route recoveries, %18 movement stalls, %19 attack phase changes, %20 waiting on support, %21 reserve commits.", [
         count _plan, _ordersIssued, _activeTaskCount, _arrivedTaskCount, _waitingTaskCount,
@@ -143,6 +151,21 @@ if (
         _combatSupportState getOrDefault ["routeEvaluations", 0]
     ]] call rav_fnc_log;
     if (
+        (_combatAssetRecoveryState getOrDefault ["recoveryAssetsDispatched", 0]) > 0 ||
+        {(_combatAssetRecoveryState getOrDefault ["vehiclesTowed", 0]) > 0} ||
+        {(_combatAssetRecoveryState getOrDefault ["recoveryCompleted", 0]) > 0} ||
+        {(_combatAssetRecoveryState getOrDefault ["recoveryFailed", 0]) > 0} ||
+        {(_combatAssetRecoveryState getOrDefault ["externalRecoveryRequired", 0]) > 0}
+    ) then {
+        ["Vehicle recovery: %1 platforms dispatched, %2 tow operations active, %3 vehicles delivered, %4 failures, %5 awaiting external recovery.", [
+            _combatAssetRecoveryState getOrDefault ["recoveryAssetsDispatched", 0],
+            _combatAssetRecoveryState getOrDefault ["vehiclesTowed", 0],
+            _combatAssetRecoveryState getOrDefault ["recoveryCompleted", 0],
+            _combatAssetRecoveryState getOrDefault ["recoveryFailed", 0],
+            _combatAssetRecoveryState getOrDefault ["externalRecoveryRequired", 0]
+        ]] call rav_fnc_log;
+    };
+    if (
         (_combatAssetManagementState getOrDefault ["serviceReturnsStarted", 0]) > 0 ||
         {(_combatAssetManagementState getOrDefault ["serviceActions", 0]) > 0} ||
         {(_combatAssetManagementState getOrDefault ["serviceCompleted", 0]) > 0} ||
@@ -158,6 +181,10 @@ if (
             _combatAssetManagementState getOrDefault ["serviceLocalityWaits", 0],
             _combatAssetManagementState getOrDefault ["assetsLost", 0],
             _combatAssetManagementState getOrDefault ["assetsNeedingReinforcement", 0]
+        ]] call rav_fnc_log;
+        ["Crew recovery: %1 replacement crew assigned, %2 assets waiting for crew.", [
+            _combatAssetManagementState getOrDefault ["crewReplacements", 0],
+            _combatAssetManagementState getOrDefault ["awaitingCrew", 0]
         ]] call rav_fnc_log;
     };
     if ((_combatExecutionState getOrDefault ["requestsChecked", 0]) > 0) then {

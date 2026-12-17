@@ -39,6 +39,23 @@ private _vehicles = [];
 private _requiresVehicle = _role in ["ARMOR", "ANTI_ARMOR", "ANTI_AIR", "MECHANIZED"];
 if (_requiresVehicle && {count _vehicles isEqualTo 0}) exitWith {false};
 
+// Keep an exact roster of original vehicle crew seats. Mechanized passenger
+// infantry are deliberately excluded from later driver/turret replacement.
+private _registeredVehicleCrewUnits = [];
+{
+    private _vehicle = _x;
+    {
+        private _unit = _x param [0, objNull];
+        private _seatRole = toLower (_x param [1, "", [""]]);
+        if (
+            !isNull _unit && {alive _unit} && {_unit in units _group} &&
+            {_seatRole in ["driver", "gunner", "commander", "turret"]}
+        ) then {
+            _registeredVehicleCrewUnits pushBackUnique _unit;
+        };
+    } forEach (fullCrew [_vehicle, "", false]);
+} forEach _vehicles;
+
 // Prevent a transport crew group from being registered as a second support asset.
 private _transportAssets = missionNamespace getVariable ["rav_transport_assets", createHashMap];
 private _isTransportCrew = (keys _transportAssets) findIf {
@@ -65,6 +82,7 @@ private _record = createHashMapFromArray [
     ["originalWaypoint", _originalWaypoint], ["registeredAt", diag_tickTime],
     ["registeredPersonnel", {alive _x} count units _group],
     ["registeredPersonnelUnits", +(units _group)],
+    ["registeredVehicleCrewUnits", +_registeredVehicleCrewUnits],
     ["livingPersonnel", {alive _x} count units _group],
     ["casualties", 0], ["casualtyRatio", 0], ["managementState", "AVAILABLE"],
     ["lastTaskPosition", []], ["lastTargetId", ""]
