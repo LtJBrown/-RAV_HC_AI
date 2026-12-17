@@ -48,6 +48,8 @@ class CfgFunctions {
             class analyzeCombatPlatform {};
             class selectCombatTurret {};
             class scoreCombatSupportTarget {};
+            class evaluateCombatWeaponEnvelope {};
+            class claimCombatTarget {};
             class assessCombatAssetReadiness {};
             class assessCombatSupportTarget {};
             class executeCombatSupport {};

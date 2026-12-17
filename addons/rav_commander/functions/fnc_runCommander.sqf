@@ -88,6 +88,9 @@ _state set ["reinforcementGroupsDispatched", _reinforcementsDispatched];
 _state set ["combinedArmsRequestsCreated", _combinedArmsRequestsCreated];
 _state set ["combatSupportState", _combatSupportState];
 _state set ["combatExecutionState", _combatExecutionState];
+_state set ["combatTargetClaims", _combatExecutionState getOrDefault ["activeTargetClaims", 0]];
+_state set ["combatTargetHandoffs", _combatExecutionState getOrDefault ["targetHandoffs", 0]];
+_state set ["combatDuplicateTargetsAvoided", _combatExecutionState getOrDefault ["duplicateTargetsAvoided", 0]];
 _state set ["combatSupportAssets", count (missionNamespace getVariable ["rav_combat_assets", createHashMap])];
 _state set ["combatSupportRequests", count (missionNamespace getVariable ["rav_combat_support_requests", createHashMap])];
 _state set ["transportStateChanges", _transportChanges];
@@ -110,7 +113,10 @@ if (
     {(_coordination getOrDefault ["attackPhaseChanges", 0]) > 0} || {(_coordination getOrDefault ["supportTimeouts", 0]) > 0} ||
     {(_combatSupportState getOrDefault ["allocated", 0]) > 0} || {(_combatSupportState getOrDefault ["waypointsIssued", 0]) > 0} ||
     {_combinedArmsRequestsCreated > 0} || {(_combatExecutionState getOrDefault ["engagementOrders", 0]) > 0} ||
-    {(_combatExecutionState getOrDefault ["ammoReserveHolds", 0]) > 0}
+    {(_combatExecutionState getOrDefault ["ammoReserveHolds", 0]) > 0} ||
+    {(_combatExecutionState getOrDefault ["targetHandoffs", 0]) > 0} ||
+    {(_combatExecutionState getOrDefault ["duplicateTargetsAvoided", 0]) > 0} ||
+    {(_combatExecutionState getOrDefault ["weaponEnvelopeRejected", 0]) > 0}
 ) then {
     ["Commander cycle: %1 plans, %2 orders, %3 active, %4 arrived, %5 locality-waiting, %6 roles updated, %7 operation retasks, %8 objective phases changed, %9 failures, %10 terrain queries (%11 cache hits / %12 candidates), %13 approach queries (%14 visible samples), %15 overwatch LOS candidates of %16 evaluated, %17 route recoveries, %18 movement stalls, %19 attack phase changes, %20 waiting on support, %21 reserve commits.", [
         count _plan, _ordersIssued, _activeTaskCount, _arrivedTaskCount, _waitingTaskCount,
@@ -137,6 +143,12 @@ if (
             _combatExecutionState getOrDefault ["emergencyReserveOverrides", 0],
             _combatExecutionState getOrDefault ["targetScoresEvaluated", 0],
             _combatExecutionState getOrDefault ["rolePriorityRejected", 0]
+        ]] call rav_fnc_log;
+        ["Target coordination: %1 active claims, %2 handoffs, %3 duplicate assignments prevented, %4 weapon-envelope rejections.", [
+            _combatExecutionState getOrDefault ["activeTargetClaims", 0],
+            _combatExecutionState getOrDefault ["targetHandoffs", 0],
+            _combatExecutionState getOrDefault ["duplicateTargetsAvoided", 0],
+            _combatExecutionState getOrDefault ["weaponEnvelopeRejected", 0]
         ]] call rav_fnc_log;
     };
 };
