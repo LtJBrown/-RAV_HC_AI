@@ -63,6 +63,10 @@ private _record = createHashMapFromArray [
     ["status", "AVAILABLE"], ["requestId", ""],
     ["originalPosture", [combatBehaviour _group, combatMode _group, speedMode _group, formation _group]],
     ["originalWaypoint", _originalWaypoint], ["registeredAt", diag_tickTime],
+    ["registeredPersonnel", {alive _x} count units _group],
+    ["registeredPersonnelUnits", +(units _group)],
+    ["livingPersonnel", {alive _x} count units _group],
+    ["casualties", 0], ["casualtyRatio", 0], ["managementState", "AVAILABLE"],
     ["lastTaskPosition", []], ["lastTargetId", ""]
 ];
 if (_ammoReserveRounds >= 0) then {

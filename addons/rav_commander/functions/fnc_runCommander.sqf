@@ -37,8 +37,9 @@ private _automaticReinforcementRequests = [_objectives, _objectiveAssessments] c
 private _reinforcementsDispatched = [_snapshot, _objectives, _decisions] call rav_fnc_processReinforcements;
 private _combinedArmsRequestsCreated = [_objectives, _decisions, _contacts] call rav_fnc_generateCombinedArmsRequests;
 private _combatSupportState = [_contacts] call rav_fnc_processCombatSupport;
-// Combat execution is a separate, bounded phase. It runs after support assets
-// have been allocated/updated so only ON_STATION assets can receive fire orders.
+// Asset management runs after support allocation but before direct-fire
+// execution. A withdrawing asset is moved out of ON_STATION before fire orders.
+private _combatAssetManagementState = call rav_fnc_manageCombatAssets;
 private _combatExecutionState = [_contacts] call rav_fnc_executeCombatSupport;
 private _transportChanges = call rav_fnc_processTransport;
 private _supplyRequestsFulfilled = call rav_fnc_processSupplyRequests;
@@ -87,6 +88,7 @@ _state set ["reinforcementRequestsCreated", _automaticReinforcementRequests];
 _state set ["reinforcementGroupsDispatched", _reinforcementsDispatched];
 _state set ["combinedArmsRequestsCreated", _combinedArmsRequestsCreated];
 _state set ["combatSupportState", _combatSupportState];
+_state set ["combatAssetManagementState", _combatAssetManagementState];
 _state set ["combatExecutionState", _combatExecutionState];
 _state set ["combatTargetClaims", _combatExecutionState getOrDefault ["activeTargetClaims", 0]];
 _state set ["combatTargetHandoffs", _combatExecutionState getOrDefault ["targetHandoffs", 0]];
@@ -116,7 +118,12 @@ if (
     {(_combatExecutionState getOrDefault ["ammoReserveHolds", 0]) > 0} ||
     {(_combatExecutionState getOrDefault ["targetHandoffs", 0]) > 0} ||
     {(_combatExecutionState getOrDefault ["duplicateTargetsAvoided", 0]) > 0} ||
-    {(_combatExecutionState getOrDefault ["weaponEnvelopeRejected", 0]) > 0}
+    {(_combatExecutionState getOrDefault ["weaponEnvelopeRejected", 0]) > 0} ||
+    {(_combatAssetManagementState getOrDefault ["serviceReturnsStarted", 0]) > 0} ||
+    {(_combatAssetManagementState getOrDefault ["serviceActions", 0]) > 0} ||
+    {(_combatAssetManagementState getOrDefault ["serviceCompleted", 0]) > 0} ||
+    {(_combatAssetManagementState getOrDefault ["assetsLost", 0]) > 0} ||
+    {(_combatAssetManagementState getOrDefault ["assetsNeedingReinforcement", 0]) > 0}
 ) then {
     ["Commander cycle: %1 plans, %2 orders, %3 active, %4 arrived, %5 locality-waiting, %6 roles updated, %7 operation retasks, %8 objective phases changed, %9 failures, %10 terrain queries (%11 cache hits / %12 candidates), %13 approach queries (%14 visible samples), %15 overwatch LOS candidates of %16 evaluated, %17 route recoveries, %18 movement stalls, %19 attack phase changes, %20 waiting on support, %21 reserve commits.", [
         count _plan, _ordersIssued, _activeTaskCount, _arrivedTaskCount, _waitingTaskCount,
@@ -135,6 +142,24 @@ if (
         _combatSupportState getOrDefault ["waitingLocality", 0], _combatSupportState getOrDefault ["failed", 0],
         _combatSupportState getOrDefault ["routeEvaluations", 0]
     ]] call rav_fnc_log;
+    if (
+        (_combatAssetManagementState getOrDefault ["serviceReturnsStarted", 0]) > 0 ||
+        {(_combatAssetManagementState getOrDefault ["serviceActions", 0]) > 0} ||
+        {(_combatAssetManagementState getOrDefault ["serviceCompleted", 0]) > 0} ||
+        {(_combatAssetManagementState getOrDefault ["assetsLost", 0]) > 0} ||
+        {(_combatAssetManagementState getOrDefault ["assetsNeedingReinforcement", 0]) > 0}
+    ) then {
+        ["Combat asset management: %1 returns started, %2 service actions, %3 returns completed, %4 requests requeued, %5 awaiting supply, %6 locality waits, %7 lost, %8 need reinforcement.", [
+            _combatAssetManagementState getOrDefault ["serviceReturnsStarted", 0],
+            _combatAssetManagementState getOrDefault ["serviceActions", 0],
+            _combatAssetManagementState getOrDefault ["serviceCompleted", 0],
+            _combatAssetManagementState getOrDefault ["requestsRequeued", 0],
+            _combatAssetManagementState getOrDefault ["waitingForSupplyPoint", 0],
+            _combatAssetManagementState getOrDefault ["serviceLocalityWaits", 0],
+            _combatAssetManagementState getOrDefault ["assetsLost", 0],
+            _combatAssetManagementState getOrDefault ["assetsNeedingReinforcement", 0]
+        ]] call rav_fnc_log;
+    };
     if ((_combatExecutionState getOrDefault ["requestsChecked", 0]) > 0) then {
         ["Combat execution: %1 checked, %2 orders, %3 ammo reserve holds, %4 emergency overrides, %5 target scores, %6 role rejects.", [
             _combatExecutionState getOrDefault ["requestsChecked", 0],

@@ -14,7 +14,7 @@ class CfgPatches {
 class CfgFunctions {
     class rav {
         class commander {
-            file = "\z\rav\addons\commander\functions";
+            file = "\\z\\rav\\addons\\commander\\functions";
             class registerObjective {};
             class unregisterObjective {};
             class assessForces {};
@@ -52,6 +52,7 @@ class CfgFunctions {
             class claimCombatTarget {};
             class assessCombatAssetReadiness {};
             class assessCombatSupportTarget {};
+            class manageCombatAssets {};
             class executeCombatSupport {};
             class runCommander {};
             class reportContact {};
