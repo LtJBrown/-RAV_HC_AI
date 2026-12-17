@@ -1,8 +1,9 @@
 /*
     Recovers severely damaged, immobilized combat vehicles to a stocked repair
-    point using registered AI recovery vehicles. Native towing is limited to
-    CarX targets and CarX/TankX recovery platforms. Other simulations may be
-    handled by missionNamespace variable rav_vehicle_recovery_custom_handler.
+    point using registered AI recovery vehicles. CarX targets use native
+    setTowParent towing. TankX targets use a rope-only tracked winch path; that
+    path deliberately never calls setTowParent. Modded classes are resolved
+    through inherited CfgVehicles simulation values or mission profiles.
 
     call rav_fnc_processCombatAssetRecovery
 */
@@ -22,7 +23,10 @@ private _stats = createHashMapFromArray [
     ["vehiclesTowed", 0], ["recoveryCompleted", 0], ["recoveryFailed", 0],
     ["waitingRecoveryAsset", 0], ["waitingRepairPoint", 0],
     ["waitingCrewEvacuation", 0], ["externalRecoveryRequired", 0],
-    ["recoveryTimeouts", 0]
+    ["recoveryTimeouts", 0], ["trackedWinchDispatches", 0],
+    ["trackedWinchOperations", 0], ["trackedWinchCompleted", 0],
+    ["moddedVehicleTargets", 0], ["profiledVehicleTargets", 0],
+    ["customRecoveryHandlersUsed", 0]
 ];
 
 private _findRepairPoint = {
@@ -94,11 +98,15 @@ private _releaseRecoveryPlatform = {
     if (!isNull _rope) then {ropeDestroy _rope};
     private _detachPending = false;
     if (!isNull _targetVehicle) then {
-        // Clear any remaining native tow-parent relationship after destroying the rope.
-        if (!isNull _towVehicle && {getTowParent _targetVehicle isEqualTo _towVehicle}) then {
-            _targetVehicle setTowParent objNull;
+        // Only CarX targets can have a native tow-parent relationship. The
+        // tracked winch strategy is rope-only and must never call setTowParent.
+        private _towMode = _recoveryRecord getOrDefault ["towMode", "NATIVE_CAR_TOW"];
+        if (_towMode isEqualTo "NATIVE_CAR_TOW") then {
+            if (!isNull _towVehicle && {getTowParent _targetVehicle isEqualTo _towVehicle}) then {
+                _targetVehicle setTowParent objNull;
+            };
+            _detachPending = !isNull _towVehicle && {getTowParent _targetVehicle isEqualTo _towVehicle};
         };
-        _detachPending = !isNull _towVehicle && {getTowParent _targetVehicle isEqualTo _towVehicle};
         if (!_detachPending) then {_targetVehicle lock false};
     };
     if (_detachPending) exitWith {
@@ -146,6 +154,8 @@ private _releaseRecoveryPlatform = {
     _recoveryRecord set ["targetVehicle", objNull];
     _recoveryRecord set ["rope", objNull];
     _recoveryRecord deleteAt "repairPointId";
+    _recoveryRecord deleteAt "towMode";
+    _recoveryRecord deleteAt "targetProfileSource";
     _recoveryRecord deleteAt "evacuatedCrew";
     private _recoveryId = _recoveryRecord getOrDefault ["id", ""];
     if (_recoveryId isNotEqualTo "") then {_recoveryAssets set [_recoveryId, _recoveryRecord]};
@@ -248,8 +258,19 @@ private _releaseRecoveryPlatform = {
                                     [_recoveryRecord, _targetAsset, true] call _releaseRecoveryPlatform;
                                     _stats set ["recoveryFailed", (_stats get "recoveryFailed") + 1];
                                 } else {
-                                    _targetVehicle setTowParent _towVehicle;
-                                    if (getTowParent _targetVehicle isNotEqualTo _towVehicle) then {
+                                    private _towMode = _recoveryRecord getOrDefault ["towMode", "NATIVE_CAR_TOW"];
+                                    private _towLineReady = false;
+                                    if (_towMode isEqualTo "NATIVE_CAR_TOW") then {
+                                        _targetVehicle setTowParent _towVehicle;
+                                        _towLineReady = getTowParent _targetVehicle isEqualTo _towVehicle;
+                                    } else {
+                                        if (_towMode isEqualTo "TRACKED_WINCH") then {
+                                            // TankX and explicitly profiled modded tracked targets
+                                            // use only the PhysX rope; native tow-parent is unsupported.
+                                            _towLineReady = _rope in (ropes _towVehicle);
+                                        };
+                                    };
+                                    if (!_towLineReady) then {
                                         _recoveryRecord set ["evacuatedCrew", _evacuated];
                                         _recoveryRecord set ["rope", _rope];
                                         [_recoveryRecord, _targetAsset, true] call _releaseRecoveryPlatform;
@@ -266,6 +287,9 @@ private _releaseRecoveryPlatform = {
                                             _recoveryRecord set ["status", "TOWING"];
                                             _recoveryRecord set ["rope", _rope];
                                             _recoveryRecord set ["evacuatedCrew", _evacuated];
+                                            if (_towMode isEqualTo "TRACKED_WINCH") then {
+                                                _stats set ["trackedWinchOperations", (_stats get "trackedWinchOperations") + 1];
+                                            };
                                             _recoveryRecord set ["towingStartedAt", _now];
                                             _recoveryAssets set [_recoveryId, _recoveryRecord];
                                             _towVehicle setVariable ["rav_vehicle_recovery_status", "TOWING", true];
@@ -288,19 +312,25 @@ private _releaseRecoveryPlatform = {
                 private _pointPosition = _repairPoint getOrDefault ["position", []];
                 private _towAtPoint = (getPosATL _towVehicle) distance2D _pointPosition <= _arrivalDistance;
                 private _targetAtPoint = (getPosATL _targetVehicle) distance2D _pointPosition <= _arrivalDistance;
-                private _towParentValid = getTowParent _targetVehicle isEqualTo _towVehicle;
-                private _detachedAtRepairPoint = _towAtPoint && {_targetAtPoint} && {isNull (getTowParent _targetVehicle)};
-                if (!_towParentValid && {!_detachedAtRepairPoint}) then {
+                private _arrivedAtRepairPoint = _towAtPoint && {_targetAtPoint};
+                private _towMode = _recoveryRecord getOrDefault ["towMode", "NATIVE_CAR_TOW"];
+                private _rope = _recoveryRecord getOrDefault ["rope", objNull];
+                private _ropeValid = !isNull _rope && {_rope in (ropes _towVehicle)};
+                private _towLineValid = if (_towMode isEqualTo "NATIVE_CAR_TOW") then {
+                    getTowParent _targetVehicle isEqualTo _towVehicle && {_ropeValid}
+                } else {
+                    _towMode isEqualTo "TRACKED_WINCH" && {_ropeValid}
+                };
+                if (!_towLineValid && {!_arrivedAtRepairPoint}) then {
                     [_recoveryRecord, _targetAsset, true] call _releaseRecoveryPlatform;
                     _stats set ["recoveryFailed", (_stats get "recoveryFailed") + 1];
                 } else {
-                    if (_towAtPoint && {_targetAtPoint}) then {
-                        private _rope = _recoveryRecord getOrDefault ["rope", objNull];
+                    if (_arrivedAtRepairPoint) then {
                         if (!isNull _rope) then {ropeDestroy _rope};
-                        if (getTowParent _targetVehicle isEqualTo _towVehicle) then {
+                        if (_towMode isEqualTo "NATIVE_CAR_TOW" && {getTowParent _targetVehicle isEqualTo _towVehicle}) then {
                             _targetVehicle setTowParent objNull;
                         };
-                        if (getTowParent _targetVehicle isEqualTo _towVehicle) then {
+                        if (_towMode isEqualTo "NATIVE_CAR_TOW" && {getTowParent _targetVehicle isEqualTo _towVehicle}) then {
                             _recoveryRecord set ["status", "DETACH_PENDING"];
                             _recoveryRecord set ["rope", objNull];
                             _recoveryRecord set ["detachRetryAt", _now];
@@ -326,6 +356,9 @@ private _releaseRecoveryPlatform = {
                         _recoveryRecord set ["recoveredAt", _now];
                         _recoveryAssets set [_recoveryId, _recoveryRecord];
                         _stats set ["recoveryCompleted", (_stats get "recoveryCompleted") + 1];
+                        if (_towMode isEqualTo "TRACKED_WINCH") then {
+                            _stats set ["trackedWinchCompleted", (_stats get "trackedWinchCompleted") + 1];
+                        };
                         };
                     };
                 };
@@ -350,7 +383,15 @@ if (_enabled) then {
                 private _damagedVehicleIndex = _vehicles findIf {damage _x >= _damageThreshold || {!canMove _x}};
                 if (_damagedVehicleIndex >= 0 && {_newRecoveryBudget > 0}) then {
                     private _targetVehicle = _vehicles select _damagedVehicleIndex;
-                    private _targetSimulation = toLower getText (configFile >> "CfgVehicles" >> typeOf _targetVehicle >> "simulation");
+                    private _targetProfile = [_targetVehicle, "TARGET"] call rav_fnc_getVehicleRecoveryProfile;
+                    private _targetSimulation = _targetProfile getOrDefault ["simulation", ""];
+                    private _targetMode = _targetProfile getOrDefault ["targetMode", "EXTERNAL"];
+                    if (_targetProfile getOrDefault ["isNonstandardSimulation", false]) then {
+                        _stats set ["moddedVehicleTargets", (_stats get "moddedVehicleTargets") + 1];
+                    };
+                    if ((_targetProfile getOrDefault ["profileSource", "DEFAULT"]) isNotEqualTo "DEFAULT") then {
+                        _stats set ["profiledVehicleTargets", (_stats get "profiledVehicleTargets") + 1];
+                    };
                     _targetVehicle setVariable ["rav_asset_side", side _group, true];
                     [_asset, _group] call _requeueAssetRequest;
                     private _repairSelection = [side _group, getPosATL _targetVehicle] call _findRepairPoint;
@@ -377,10 +418,11 @@ if (_enabled) then {
                             _group setVariable ["rav_combat_asset_status", "RETURNING_TO_SERVICE", true];
                             _stats set ["recoveryCompleted", (_stats get "recoveryCompleted") + 1];
                         } else {
-                            if (_targetSimulation isNotEqualTo "carx") then {
-                                private _handler = missionNamespace getVariable ["rav_vehicle_recovery_custom_handler", {}];
+                            if !(_targetMode in ["CAR_TOW", "TRACKED_WINCH"]) then {
+                                private _handler = _targetProfile getOrDefault ["handler", {}];
                                 private _handled = false;
-                                if (_handler isEqualType {}) then {
+                                if (_targetMode isEqualTo "CUSTOM_HANDLER" && {(_targetProfile getOrDefault ["hasHandler", false])} && {_handler isEqualType {}}) then {
+                                    _stats set ["customRecoveryHandlersUsed", (_stats get "customRecoveryHandlersUsed") + 1];
                                     private _handlerResult = [_assetId, _asset, _targetVehicle, _repairPointId, _repairPoint] call _handler;
                                     _handled = if (_handlerResult isEqualType true) then {_handlerResult} else {
                                         if (_handlerResult isEqualType createHashMap) then {_handlerResult getOrDefault ["complete", false]} else {false}
@@ -395,7 +437,7 @@ if (_enabled) then {
                                 } else {
                                     _asset set ["managementState", "AWAITING_EXTERNAL_RECOVERY"];
                                     _asset set ["status", "AWAITING_EXTERNAL_RECOVERY"];
-                                    _asset set ["recoveryReason", format ["NATIVE_TOW_UNSUPPORTED_%1", toUpper _targetSimulation]];
+                                    _asset set ["recoveryReason", format ["RECOVERY_MODE_UNAVAILABLE_%1_%2", _targetMode, toUpper _targetSimulation]];
                                     [_asset, _group] call _requeueAssetRequest;
                                     _stats set ["externalRecoveryRequired", (_stats get "externalRecoveryRequired") + 1];
                                 };
@@ -441,7 +483,10 @@ if (_enabled) then {
                                         _bestRecovery set ["targetVehicle", _targetVehicle];
                                         _bestRecovery set ["repairPointId", _repairPointId];
                                         _bestRecovery set ["assignedAt", _now];
-                                        _bestRecovery set ["ropeLength", _bestRecovery getOrDefault ["ropeLength", 8]];
+                                        _bestRecovery set ["towMode", _targetMode];
+                                        _bestRecovery set ["targetProfileSource", _targetProfile getOrDefault ["profileSource", "DEFAULT"]];
+                                        private _profileRopeLength = _targetProfile getOrDefault ["ropeLength", -1];
+                                        _bestRecovery set ["ropeLength", if (_profileRopeLength >= 4) then {_profileRopeLength} else {_bestRecovery getOrDefault ["ropeLength", 8]}];
                                         _bestRecovery set ["evacuatedCrew", []];
                                         _recoveryAssets set [_bestRecoveryId, _bestRecovery];
                                         (_bestRecovery get "vehicle") setVariable ["rav_vehicle_recovery_status", "APPROACHING", true];
@@ -453,6 +498,9 @@ if (_enabled) then {
                                         _assets set [_assetId, _asset];
                                         _stats set ["recoveryAssetsDispatched", (_stats get "recoveryAssetsDispatched") + 1];
                                         _stats set ["recoveryRequests", (_stats get "recoveryRequests") + 1];
+                                        if (_targetMode isEqualTo "TRACKED_WINCH") then {
+                                            _stats set ["trackedWinchDispatches", (_stats get "trackedWinchDispatches") + 1];
+                                        };
                                         _newRecoveryBudget = _newRecoveryBudget - 1;
                                     } else {
                                         _bestRecovery set ["status", "AVAILABLE"];

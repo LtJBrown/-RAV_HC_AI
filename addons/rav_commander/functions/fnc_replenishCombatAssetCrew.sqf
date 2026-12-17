@@ -188,6 +188,8 @@ if (_recoveryAssetId isNotEqualTo "") then {
         _recoveryRecord set ["targetVehicle", objNull];
         _recoveryRecord set ["rope", objNull];
         _recoveryRecord deleteAt "repairPointId";
+        _recoveryRecord deleteAt "towMode";
+        _recoveryRecord deleteAt "targetProfileSource";
         _recoveryAssets set [_recoveryAssetId, _recoveryRecord];
         missionNamespace setVariable ["rav_vehicle_recovery_assets", _recoveryAssets];
     };

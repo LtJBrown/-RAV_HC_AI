@@ -53,6 +53,7 @@ class CfgFunctions {
             class assessCombatAssetReadiness {};
             class assessCombatSupportTarget {};
             class manageCombatAssets {};
+            class getVehicleRecoveryProfile {};
             class registerVehicleRecoveryAsset {};
             class unregisterVehicleRecoveryAsset {};
             class processCombatAssetRecovery {};

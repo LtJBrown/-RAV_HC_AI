@@ -155,14 +155,21 @@ if (
         {(_combatAssetRecoveryState getOrDefault ["vehiclesTowed", 0]) > 0} ||
         {(_combatAssetRecoveryState getOrDefault ["recoveryCompleted", 0]) > 0} ||
         {(_combatAssetRecoveryState getOrDefault ["recoveryFailed", 0]) > 0} ||
-        {(_combatAssetRecoveryState getOrDefault ["externalRecoveryRequired", 0]) > 0}
+        {(_combatAssetRecoveryState getOrDefault ["externalRecoveryRequired", 0]) > 0} ||
+        {(_combatAssetRecoveryState getOrDefault ["trackedWinchOperations", 0]) > 0} ||
+        {(_combatAssetRecoveryState getOrDefault ["trackedWinchCompleted", 0]) > 0} ||
+        {(_combatAssetRecoveryState getOrDefault ["profiledVehicleTargets", 0]) > 0}
     ) then {
-        ["Vehicle recovery: %1 platforms dispatched, %2 tow operations active, %3 vehicles delivered, %4 failures, %5 awaiting external recovery.", [
+        ["Vehicle recovery: %1 platforms dispatched, %2 tow operations, %3 vehicles delivered, %4 failures, %5 external recovery, %6 tracked winches active, %7 tracked recoveries completed, %8 profiled vehicle targets, %9 custom handlers.", [
             _combatAssetRecoveryState getOrDefault ["recoveryAssetsDispatched", 0],
             _combatAssetRecoveryState getOrDefault ["vehiclesTowed", 0],
             _combatAssetRecoveryState getOrDefault ["recoveryCompleted", 0],
             _combatAssetRecoveryState getOrDefault ["recoveryFailed", 0],
-            _combatAssetRecoveryState getOrDefault ["externalRecoveryRequired", 0]
+            _combatAssetRecoveryState getOrDefault ["externalRecoveryRequired", 0],
+            _combatAssetRecoveryState getOrDefault ["trackedWinchOperations", 0],
+            _combatAssetRecoveryState getOrDefault ["trackedWinchCompleted", 0],
+            _combatAssetRecoveryState getOrDefault ["profiledVehicleTargets", 0],
+            _combatAssetRecoveryState getOrDefault ["customRecoveryHandlersUsed", 0]
         ]] call rav_fnc_log;
     };
     if (

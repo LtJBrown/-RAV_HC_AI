@@ -1,6 +1,8 @@
 /*
     Register an existing AI-driven land recovery vehicle.
-    The recovery platform must use CarX or TankX simulation and have an AI driver.
+    CarX/TankX platforms are recognized automatically. A modded platform with
+    a nonstandard simulation may opt in through rav_vehicle_recovery_profiles.
+    Every platform still requires a working rope attachment implementation.
 
     [_id, _vehicle, _priority, _ropeLength] call rav_fnc_registerVehicleRecoveryAsset
 */
@@ -12,8 +14,9 @@ params [
     ["_ropeLength", 8, [0]]
 ];
 if (_id isEqualTo "" || {isNull _vehicle} || {!alive _vehicle} || {!local _vehicle}) exitWith {false};
-private _simulation = toLower getText (configFile >> "CfgVehicles" >> typeOf _vehicle >> "simulation");
-if !(_simulation in ["carx", "tankx"]) exitWith {false};
+private _recoveryProfile = [_vehicle, "PLATFORM"] call rav_fnc_getVehicleRecoveryProfile;
+if !(_recoveryProfile getOrDefault ["platformEligible", false]) exitWith {false};
+private _simulation = _recoveryProfile getOrDefault ["simulation", ""];
 private _driver = driver _vehicle;
 if (isNull _driver || {!alive _driver} || {isPlayer _driver} || {!local _driver} || {vehicle _driver isNotEqualTo _vehicle}) exitWith {false};
 if (!canMove _vehicle || {fuel _vehicle < 0.15} || {damage _vehicle >= 0.75}) exitWith {false};
@@ -39,7 +42,8 @@ if ((keys _pool) findIf {((_pool get _x) getOrDefault ["vehicle", objNull]) isEq
 private _originalWaypoint = currentWaypoint _group;
 _pool set [_id, createHashMapFromArray [
     ["id", _id], ["vehicle", _vehicle], ["group", _group], ["side", _side],
-    ["simulation", _simulation], ["priority", (_priority max 0) min 100],
+    ["simulation", _simulation], ["recoveryProfile", _recoveryProfile],
+    ["priority", (_priority max 0) min 100],
     ["ropeLength", (_ropeLength max 4) min 20], ["status", "AVAILABLE"],
     ["registeredAt", diag_tickTime], ["originalWaypoint", _originalWaypoint],
     ["originalPosture", [combatBehaviour _group, combatMode _group, speedMode _group, formation _group]],
