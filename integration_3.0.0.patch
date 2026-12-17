@@ -1,0 +1,18 @@
+diff --git a/addons/rav_commander/functions/fnc_runCommander.sqf b/addons/rav_commander/functions/fnc_runCommander.sqf
+--- a/addons/rav_commander/functions/fnc_runCommander.sqf
++++ b/addons/rav_commander/functions/fnc_runCommander.sqf
+@@ -47,4 +47,7 @@
+ private _transportChanges = call rav_fnc_processTransport;
+ private _supplyRequestsFulfilled = call rav_fnc_processSupplyRequests;
++// Plan priority-aware replenishment before advancing physical supply convoys.
++private _supplyNetworkState = call rav_fnc_manageSupplyNetwork;
+ private _supplyDeliveryChanges = call rav_fnc_processSupplyDeliveries;
++private _supplyReadinessReport = call rav_fnc_getSupplyReadinessReport;
+ 
+@@ -102,4 +105,6 @@
+ _state set ["transportStateChanges", _transportChanges];
+ _state set ["supplyRequestsFulfilled", _supplyRequestsFulfilled];
+ _state set ["supplyDeliveryStateChanges", _supplyDeliveryChanges];
++_state set ["supplyNetworkState", _supplyNetworkState];
++_state set ["supplyReadinessReport", _supplyReadinessReport];
+ missionNamespace setVariable ["rav_core_state", _state];
