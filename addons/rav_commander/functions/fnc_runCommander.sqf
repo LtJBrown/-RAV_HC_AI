@@ -37,6 +37,9 @@ private _automaticReinforcementRequests = [_objectives, _objectiveAssessments] c
 private _reinforcementsDispatched = [_snapshot, _objectives, _decisions] call rav_fnc_processReinforcements;
 private _combinedArmsRequestsCreated = [_objectives, _decisions, _contacts] call rav_fnc_generateCombinedArmsRequests;
 private _combatSupportState = [_contacts] call rav_fnc_processCombatSupport;
+// Combat execution is a separate, bounded phase. It runs after support assets
+// have been allocated/updated so only ON_STATION assets can receive fire orders.
+private _combatExecutionState = [_contacts] call rav_fnc_executeCombatSupport;
 private _transportChanges = call rav_fnc_processTransport;
 private _supplyRequestsFulfilled = call rav_fnc_processSupplyRequests;
 private _supplyDeliveryChanges = call rav_fnc_processSupplyDeliveries;
@@ -84,6 +87,7 @@ _state set ["reinforcementRequestsCreated", _automaticReinforcementRequests];
 _state set ["reinforcementGroupsDispatched", _reinforcementsDispatched];
 _state set ["combinedArmsRequestsCreated", _combinedArmsRequestsCreated];
 _state set ["combatSupportState", _combatSupportState];
+_state set ["combatExecutionState", _combatExecutionState];
 _state set ["combatSupportAssets", count (missionNamespace getVariable ["rav_combat_assets", createHashMap])];
 _state set ["combatSupportRequests", count (missionNamespace getVariable ["rav_combat_support_requests", createHashMap])];
 _state set ["transportStateChanges", _transportChanges];
@@ -98,9 +102,43 @@ private _recoveredWaypointCount = _assignmentState getOrDefault ["waypointRecove
 private _retryCount = _assignmentState getOrDefault ["retried", 0];
 private _failureCount = _assignmentState getOrDefault ["failed", 0];
 private _positioningStats = missionNamespace getVariable ["rav_positioning_cycle_stats", createHashMap];
-if (_ordersIssued > 0 || {_recoveredWaypointCount > 0} || {_retryCount > 0} || {_failureCount > 0} || {(_coordination getOrDefault ["roleChanges", 0]) > 0} || {(_coordination getOrDefault ["waypointsRetasked", 0]) > 0} || {(_operationPicture getOrDefault ["phaseChanges", 0]) > 0} || {(_assignmentState getOrDefault ["routeRecoverySuccess", 0]) > 0} || {(_assignmentState getOrDefault ["movementStalled", 0]) > 0} || {(_coordination getOrDefault ["attackPhaseChanges", 0]) > 0} || {(_coordination getOrDefault ["supportTimeouts", 0]) > 0} || {(_combatSupportState getOrDefault ["allocated", 0]) > 0} || {(_combatSupportState getOrDefault ["waypointsIssued", 0]) > 0} || {_combinedArmsRequestsCreated > 0}) then {
-    ["Commander cycle: %1 plans, %2 orders, %3 active, %4 arrived, %5 locality-waiting, %6 roles updated, %7 operation retasks, %8 objective phases changed, %9 failures, %10 terrain queries (%11 cache hits / %12 candidates), %13 approach queries (%14 visible samples), %15 overwatch LOS candidates of %16 evaluated, %17 route recoveries, %18 movement stalls, %19 attack phase changes, %20 waiting on support, %21 reserve commits.", [count _plan, _ordersIssued, _activeTaskCount, _arrivedTaskCount, _waitingTaskCount, _coordination getOrDefault ["roleChanges", 0], _coordination getOrDefault ["waypointsRetasked", 0], _operationPicture getOrDefault ["phaseChanges", 0], _failureCount, _positioningStats getOrDefault ["queries", 0], _positioningStats getOrDefault ["cacheHits", 0], _positioningStats getOrDefault ["candidatesEvaluated", 0], _positioningStats getOrDefault ["approachQueries", 0], _positioningStats getOrDefault ["approachVisibleSamples", 0], _positioningStats getOrDefault ["overwatchCandidatesVisible", 0], _positioningStats getOrDefault ["overwatchCandidatesEvaluated", 0], _assignmentState getOrDefault ["routeRecoverySuccess", 0], _assignmentState getOrDefault ["movementStalled", 0], _coordination getOrDefault ["attackPhaseChanges", 0], _coordination getOrDefault ["supportWaitingObjectives", 0], _coordination getOrDefault ["reserveCommittedObjectives", 0]]] call rav_fnc_log;
-    ["Combined-arms support: %1 new requests, %2 allocated, %3 deploying, %4 on station, %5 locality waiting, %6 failed, %7 route samples.", [_combinedArmsRequestsCreated, _combatSupportState getOrDefault ["allocated", 0], _combatSupportState getOrDefault ["deploying", 0], _combatSupportState getOrDefault ["onStation", 0], _combatSupportState getOrDefault ["waitingLocality", 0], _combatSupportState getOrDefault ["failed", 0], _combatSupportState getOrDefault ["routeEvaluations", 0]]] call rav_fnc_log;
+if (
+    _ordersIssued > 0 || {_recoveredWaypointCount > 0} || {_retryCount > 0} || {_failureCount > 0} ||
+    {(_coordination getOrDefault ["roleChanges", 0]) > 0} || {(_coordination getOrDefault ["waypointsRetasked", 0]) > 0} ||
+    {(_operationPicture getOrDefault ["phaseChanges", 0]) > 0} ||
+    {(_assignmentState getOrDefault ["routeRecoverySuccess", 0]) > 0} || {(_assignmentState getOrDefault ["movementStalled", 0]) > 0} ||
+    {(_coordination getOrDefault ["attackPhaseChanges", 0]) > 0} || {(_coordination getOrDefault ["supportTimeouts", 0]) > 0} ||
+    {(_combatSupportState getOrDefault ["allocated", 0]) > 0} || {(_combatSupportState getOrDefault ["waypointsIssued", 0]) > 0} ||
+    {_combinedArmsRequestsCreated > 0} || {(_combatExecutionState getOrDefault ["engagementOrders", 0]) > 0} ||
+    {(_combatExecutionState getOrDefault ["ammoReserveHolds", 0]) > 0}
+) then {
+    ["Commander cycle: %1 plans, %2 orders, %3 active, %4 arrived, %5 locality-waiting, %6 roles updated, %7 operation retasks, %8 objective phases changed, %9 failures, %10 terrain queries (%11 cache hits / %12 candidates), %13 approach queries (%14 visible samples), %15 overwatch LOS candidates of %16 evaluated, %17 route recoveries, %18 movement stalls, %19 attack phase changes, %20 waiting on support, %21 reserve commits.", [
+        count _plan, _ordersIssued, _activeTaskCount, _arrivedTaskCount, _waitingTaskCount,
+        _coordination getOrDefault ["roleChanges", 0], _coordination getOrDefault ["waypointsRetasked", 0],
+        _operationPicture getOrDefault ["phaseChanges", 0], _failureCount,
+        _positioningStats getOrDefault ["queries", 0], _positioningStats getOrDefault ["cacheHits", 0], _positioningStats getOrDefault ["candidatesEvaluated", 0],
+        _positioningStats getOrDefault ["approachQueries", 0], _positioningStats getOrDefault ["approachVisibleSamples", 0],
+        _positioningStats getOrDefault ["overwatchCandidatesVisible", 0], _positioningStats getOrDefault ["overwatchCandidatesEvaluated", 0],
+        _assignmentState getOrDefault ["routeRecoverySuccess", 0], _assignmentState getOrDefault ["movementStalled", 0],
+        _coordination getOrDefault ["attackPhaseChanges", 0], _coordination getOrDefault ["supportWaitingObjectives", 0],
+        _coordination getOrDefault ["reserveCommittedObjectives", 0]
+    ]] call rav_fnc_log;
+    ["Combined-arms support: %1 new requests, %2 allocated, %3 deploying, %4 on station, %5 locality waiting, %6 failed, %7 route samples.", [
+        _combinedArmsRequestsCreated, _combatSupportState getOrDefault ["allocated", 0],
+        _combatSupportState getOrDefault ["deploying", 0], _combatSupportState getOrDefault ["onStation", 0],
+        _combatSupportState getOrDefault ["waitingLocality", 0], _combatSupportState getOrDefault ["failed", 0],
+        _combatSupportState getOrDefault ["routeEvaluations", 0]
+    ]] call rav_fnc_log;
+    if ((_combatExecutionState getOrDefault ["requestsChecked", 0]) > 0) then {
+        ["Combat execution: %1 checked, %2 orders, %3 ammo reserve holds, %4 emergency overrides, %5 target scores, %6 role rejects.", [
+            _combatExecutionState getOrDefault ["requestsChecked", 0],
+            _combatExecutionState getOrDefault ["engagementOrders", 0],
+            _combatExecutionState getOrDefault ["ammoReserveHolds", 0],
+            _combatExecutionState getOrDefault ["emergencyReserveOverrides", 0],
+            _combatExecutionState getOrDefault ["targetScoresEvaluated", 0],
+            _combatExecutionState getOrDefault ["rolePriorityRejected", 0]
+        ]] call rav_fnc_log;
+    };
 };
 
 true

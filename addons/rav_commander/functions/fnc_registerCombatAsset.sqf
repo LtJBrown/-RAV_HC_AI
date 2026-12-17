@@ -3,10 +3,10 @@
 
     Roles: ARMOR, ANTI_ARMOR, ANTI_AIR, MECHANIZED, GENERAL.
     Vehicle roles require at least one living crew member inside a vehicle.
-    The group must not already be a RAV reserve, transport crew, combat asset,
-    or active objective-assignment group.
+    The optional sixth argument sets the ammunition reserve in rounds. Use -1
+    to use the role default from rav_combat_ammo_reserve_rounds.
 
-    [_id, _group, _role, _priority, _engagementRange]
+    [_id, _group, _role, _priority, _engagementRange, _ammoReserveRounds]
         call rav_fnc_registerCombatAsset
 */
 if (!isServer) exitWith {false};
@@ -15,7 +15,8 @@ params [
     ["_group", grpNull, [grpNull]],
     ["_role", "GENERAL", [""]],
     ["_priority", 50, [0]],
-    ["_engagementRange", 1800, [0]]
+    ["_engagementRange", 1800, [0]],
+    ["_ammoReserveRounds", -1, [0]]
 ];
 _role = toUpper _role;
 private _validRoles = ["ARMOR", "ANTI_ARMOR", "ANTI_AIR", "MECHANIZED", "GENERAL"];
@@ -54,7 +55,7 @@ private _duplicateGroup = (keys _assets) findIf {
 if (_duplicateGroup) exitWith {false};
 
 private _originalWaypoint = currentWaypoint _group;
-_assets set [_id, createHashMapFromArray [
+private _record = createHashMapFromArray [
     ["id", _id], ["group", _group], ["groupKey", _groupKey], ["side", side _group],
     ["role", _role], ["priority", (_priority max 0) min 100],
     ["engagementRange", (_engagementRange max 250) min 10000],
@@ -63,7 +64,11 @@ _assets set [_id, createHashMapFromArray [
     ["originalPosture", [combatBehaviour _group, combatMode _group, speedMode _group, formation _group]],
     ["originalWaypoint", _originalWaypoint], ["registeredAt", diag_tickTime],
     ["lastTaskPosition", []], ["lastTargetId", ""]
-]];
+];
+if (_ammoReserveRounds >= 0) then {
+    _record set ["ammoReserveRounds", floor _ammoReserveRounds];
+};
+_assets set [_id, _record];
 _group setVariable ["rav_is_combat_asset", true, true];
 _group setVariable ["rav_combat_asset_id", _id, true];
 _group setVariable ["rav_combat_asset_status", "AVAILABLE", true];
