@@ -1,0 +1,15 @@
+RAV HC AI 3.1.0 — NR6 COMPATIBILITY FOUNDATION
+
+1. Extract this archive into a temporary folder.
+2. From the root of your RAV repository, copy the included addons/rav_compat folder over the existing scaffold folder.
+3. Copy docs/* into your repository docs folder and tests/nr6_compatibility_smoke.sqf into tests/.
+4. From the repository root run:
+
+   git apply --check integration_3.1.0_nr6_compatibility.patch
+   git apply integration_3.1.0_nr6_compatibility.patch
+
+5. Do not load the original NR6-HAL addon with RAV.
+6. Rebuild all seven PBOs in Arma 3 Tools Addon Builder.
+7. Run the smoke test and remaining runtime regression tests in a disposable mission.
+
+The patch does not create a GitHub commit or push changes. The 3.1.0 source has not been compiled or runtime tested.

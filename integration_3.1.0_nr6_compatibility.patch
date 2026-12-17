@@ -1,0 +1,210 @@
+diff --git a/addons/rav_core/functions/fnc_serverLoop.sqf b/addons/rav_core/functions/fnc_serverLoop.sqf
+index 0000000..0000000 100644
+--- a/addons/rav_core/functions/fnc_serverLoop.sqf
++++ b/addons/rav_core/functions/fnc_serverLoop.sqf
+@@ -5,11 +5,31 @@
+ if (!isServer) exitWith {};
+ 
+-private _interval = 15;
++// Wait for module translation before the first commander cycle. Continue after
++// a bounded timeout if the compatibility addon is intentionally omitted.
++private _compatDeadline = diag_tickTime + 10;
++waitUntil {
++    sleep 0.1;
++    (missionNamespace getVariable ["rav_compat_bootstrap_complete", false]) || {diag_tickTime >= _compatDeadline}
++};
+ 
+ while { missionNamespace getVariable ["rav_core_initialized", false] } do {
+     private _state = missionNamespace getVariable ["rav_core_state", createHashMap];
++    private _interval = (missionNamespace getVariable ["rav_commander_interval", 15]) max 5 min 600;
++    private _startAt = missionNamespace getVariable ["rav_compat_start_at", -1];
++    private _startupReady = _startAt < 0 || {serverTime >= _startAt};
++    private _onDemand = missionNamespace getVariable ["rav_compat_reset_on_demand", false];
++    private _commanderGroups = missionNamespace getVariable ["rav_compat_commander_groups", []];
++    private _resetRequested = !_onDemand || {
++        (_commanderGroups findIf {!isNull _x && {_x getVariable ["RydHQ_ResetNow", false]}}) >= 0
++    } || {missionNamespace getVariable ["RydHQ_ResetNow", false]};
+ 
+-    if (_state getOrDefault ["running", false]) then {
++    if ((_state getOrDefault ["running", false]) && {_startupReady} && {_resetRequested}) then {
++        {
++            if (!isNull _x && {_x getVariable ["RydHQ_ResetNow", false]}) then {
++                _x setVariable ["RydHQ_ResetNow", false];
++            };
++        } forEach _commanderGroups;
++        missionNamespace setVariable ["RydHQ_ResetNow", false];
+         private _cycle = (_state getOrDefault ["cycle", 0]) + 1;
+         _state set ["cycle", _cycle];
+         _state set ["lastCycleAt", diag_tickTime];
+@@ -19,5 +39,5 @@ while { missionNamespace getVariable ["rav_core_initialized", false] } do {
+         ["Commander scheduler cycle %1", [_cycle]] call rav_fnc_log;
+     };
+ 
+-    sleep _interval;
++    sleep _interval;
+ };
+diff --git a/addons/rav_commander/functions/fnc_buildPlan.sqf b/addons/rav_commander/functions/fnc_buildPlan.sqf
+index 0000000..0000000 100644
+--- a/addons/rav_commander/functions/fnc_buildPlan.sqf
++++ b/addons/rav_commander/functions/fnc_buildPlan.sqf
+@@ -45,7 +45,23 @@
+ {
+     private _record = _x;
+     private _group = _record getOrDefault ["group", grpNull];
++    private _sideKey = if (isNull _group) then {""} else {str (side _group)};
++    private _compatScopes = missionNamespace getVariable ["rav_compat_scopes", createHashMap];
++    private _compatScope = _compatScopes getOrDefault [_sideKey, createHashMap];
++    private _compatFlags = if (isNull _group) then {createHashMap} else {_group getVariable ["rav_compat_flags", createHashMap]};
++    private _scopeActive = _compatScope getOrDefault ["active", false];
++    private _scopeMode = _compatScope getOrDefault ["mode", "INCLUDE"];
++    private _scopeIncludes = _compatScope getOrDefault ["includeGroups", []];
++    private _scopeExcludes = _compatScope getOrDefault ["excludeGroups", []];
++    private _scopeAllows = !_scopeActive || {
++        if (_scopeMode isEqualTo "ALL") then {!(_group in _scopeExcludes)} else {_group in _scopeIncludes}
++    };
++    private _compatAllowsTasking = !(_compatFlags getOrDefault ["disableTasking", false]) &&
++        {!(_compatFlags getOrDefault ["transportOnly", false])} &&
++        {!(_compatFlags getOrDefault ["reconOnly", false])};
+     if (
++        _scopeAllows &&
++        _compatAllowsTasking &&
+         !isNull _group &&
+         {local _group} &&
+         {{alive _x} count units _group > 0} &&
+@@ -89,15 +105,20 @@
+                 ) then {
+                     private _posture = _decision getOrDefault ["posture", "HOLD"];
++                    private _attackOnly = _compatFlags getOrDefault ["attackOnly", false];
++                    if (_compatFlags getOrDefault ["garrison", false]) then {_posture = "HOLD"};
++                    if ((_compatFlags getOrDefault ["noAttack", false]) && {_posture isEqualTo "ATTACK"}) then {_posture = "HOLD"};
++                    if ((_compatFlags getOrDefault ["noDefend", false]) && {_posture in ["DEFEND", "REINFORCE"]}) then {_posture = "HOLD"};
+                     private _slots = _usedSlots getOrDefault [_objectiveId, createHashMap];
+                     private _slot = 0;
+                     while {_slot < _maxGroups && {_slots getOrDefault [str _slot, false]}} do {_slot = _slot + 1};
+-                    private _taskPosition = if (_slot < _maxGroups) then {
++                    private _taskPosition = if (_slot < _maxGroups && {!_attackOnly || {_posture isEqualTo "ATTACK"}}) then {
+                         [_objective, _posture, _slot, _decision, "", _slot, _groupPos] call rav_fnc_getObjectiveTaskPosition
+                     } else {[]};
+                     if (count _taskPosition >= 2) then {
+                         private _taskDistance = _groupPos distance2D _taskPosition;
+                         private _fillRatio = _assigned / _maxGroups;
+-                        private _score = _priority + (_urgency * 0.65) - (_taskDistance / 1000) - (_fillRatio * 20);
++                        private _firstToFightBonus = if (_compatFlags getOrDefault ["firstToFight", false]) then {8} else {0};
++                        private _score = _priority + (_urgency * 0.65) - (_taskDistance / 1000) - (_fillRatio * 20) + _firstToFightBonus;
+                         if (_score > _bestScore) then {
+                             _bestScore = _score;
+                             _bestObjective = _objective;
+diff --git a/addons/rav_commander/functions/fnc_scanContacts.sqf b/addons/rav_commander/functions/fnc_scanContacts.sqf
+index 0000000..0000000 100644
+--- a/addons/rav_commander/functions/fnc_scanContacts.sqf
++++ b/addons/rav_commander/functions/fnc_scanContacts.sqf
+@@ -15,12 +15,32 @@
+     private _observerGroup = _groupRecord getOrDefault ["group", grpNull];
+     private _observer = _groupRecord getOrDefault ["leader", objNull];
+     private _observerSide = _groupRecord getOrDefault ["side", sideUnknown];
++    private _compatScopes = missionNamespace getVariable ["rav_compat_scopes", createHashMap];
++    private _compatScope = _compatScopes getOrDefault [str _observerSide, createHashMap];
++    private _scopeActive = _compatScope getOrDefault ["active", false];
++    private _scopeMode = _compatScope getOrDefault ["mode", "INCLUDE"];
++    private _scopeIncludes = _compatScope getOrDefault ["includeGroups", []];
++    private _scopeExcludes = _compatScope getOrDefault ["excludeGroups", []];
++    private _observerControlled = !_scopeActive || {
++        if (_scopeMode isEqualTo "ALL") then {!(_observerGroup in _scopeExcludes)} else {_observerGroup in _scopeIncludes}
++    };
++    private _externalReportsAllowed = true;
++    private _compatCommanders = missionNamespace getVariable ["rav_compat_commanders", createHashMap];
++    {
++        private _commander = _compatCommanders get _x;
++        if ((_commander getOrDefault ["side", sideUnknown]) isEqualTo _observerSide) then {
++            private _settings = _commander getOrDefault ["settings", createHashMap];
++            if !(_settings getOrDefault ["externalReports", true]) then {_externalReportsAllowed = false};
++        };
++    } forEach (keys _compatCommanders);
++    private _compatFlags = if (isNull _observerGroup) then {createHashMap} else {_observerGroup getVariable ["rav_compat_flags", createHashMap]};
+ 
+     if (
+         !isNull _observerGroup &&
+         {local _observerGroup} &&
+         {!isNull _observer} &&
+         {alive _observer} &&
+         {_observerSide in [west, east, resistance]} &&
++        {_observerControlled || _externalReportsAllowed} &&
+         {!(_compatFlags getOrDefault ["noReports", false])} &&
+         {{isPlayer _x} count units _observerGroup isEqualTo 0}
+diff --git a/addons/rav_commander/functions/fnc_reportContact.sqf b/addons/rav_commander/functions/fnc_reportContact.sqf
+index 0000000..0000000 100644
+--- a/addons/rav_commander/functions/fnc_reportContact.sqf
++++ b/addons/rav_commander/functions/fnc_reportContact.sqf
+@@ -28,3 +28,17 @@
+ if (_strength < 0 || {_ttl < 10}) exitWith { false };
+ 
++// Honor NR6's external-report setting for commander sides. RAV's internal
++// AI_SENSOR contacts remain available because they come from unit knowledge.
++private _reportSide = _observerSide;
++private _compatCommanders = missionNamespace getVariable ["rav_compat_commanders", createHashMap];
++private _externalReportsAllowed = true;
++{
++    private _commander = _compatCommanders get _x;
++    if ((_commander getOrDefault ["side", sideUnknown]) isEqualTo _reportSide) then {
++        private _settings = _commander getOrDefault ["settings", createHashMap];
++        if !(_settings getOrDefault ["externalReports", true]) then {_externalReportsAllowed = false};
++    };
++} forEach (keys _compatCommanders);
++if (!_externalReportsAllowed && {!(_source isEqualTo "AI_SENSOR")}) exitWith {false};
++
+ _confidence = (_confidence max 0) min 1;
+diff --git a/README.md b/README.md
+index 0000000..0000000 100644
+--- a/README.md
++++ b/README.md
+@@ -4,3 +4,3 @@
+ 
+-## Current development status — 2.0.1 combat engagement hardening
++## Current development status — 3.1.0 NR6 compatibility foundation
+ 
+@@ -215,4 +215,22 @@
+ ## Validation status
+ 
+ This package includes static source/configuration checks and ZIP integrity checks. No Addon Builder PBO build, Arma startup test, dedicated-server test, or mission regression test has been completed for this development build. Do not treat this package as a verified playable release.
+ 
++
++## NR6-HAL mission compatibility (3.1.0 foundation)
++
++The compatibility PBO provides the original 45 NR6-HAL editor-module class names and the `NR6_HAL` required-addon alias. It maps core startup delay, commander slots A-H, commander side, cycle interval, on-demand reset, all-side or synchronized/include/exclude group scope, simple objectives, imported legacy Obj1-Obj4 objectives, and selected squad restrictions into RAV state.
++
++Modules that only retain their editor identity are explicitly reported as `UNSUPPORTED`; partially translated settings are reported as `PARTIAL`. This avoids silently treating an old mission feature as implemented when RAV has no equivalent yet. The server log summary is `NR6 compatibility initialized` and the structured status map is `rav_compat_module_report`.
++
++RAV's commander is still a single strategic pipeline. Multiple NR6 commander slots are registered for migration and objective ownership, but independent simultaneous commander decision loops, full NR6 personality/behavior tuning, legacy capture ownership/progression, naval objectives, recon tasking, transport auto-dispatch, logistics support requests, aviation, CAS, artillery, Big Boss/high-command orchestration, rally points, player actions, and the full legacy script/global-variable API are not yet at parity.
++
++### Mission migration notes
++
++1. Remove the original NR6-HAL mod from the server and clients; load CBA_A3 and RAV_HC_AI.
++2. Rebuild all seven RAV PBOs. `rav_compat.pbo` now exports the `NR6_HAL` compatibility patch alias.
++3. Open the old mission in Eden and inspect the RAV compatibility module report on a dedicated test server.
++4. Replace unsupported NR6 features with RAV-native mission logic before using the mission in production.
++5. Run `tests/nr6_compatibility_smoke.sqf` and the existing RAV smoke tests.
++
++This is a migration foundation, not a certified drop-in replacement. A mission should not be considered migrated until every module in its compatibility report is `SUPPORTED`, a `PARTIAL` translation has been explicitly accepted, or the module has been deliberately replaced.
+diff --git a/docs/ADDON_BUILDER_GUIDE.md b/docs/ADDON_BUILDER_GUIDE.md
+index 0000000..0000000 100644
+--- a/docs/ADDON_BUILDER_GUIDE.md
++++ b/docs/ADDON_BUILDER_GUIDE.md
+@@ -1,2 +1,2 @@
+-# Arma 3 Addon Builder packaging guide — RAV HC AI 3.0.0
++# Arma 3 Addon Builder packaging guide — RAV HC AI 3.1.0
+ 
+@@ -36,3 +36,3 @@
+ 
+-`rav_compat` is currently a scaffold for future NR6-HAL mission-facing compatibility. Its PBO does not mean that legacy module classes, `NR6_fnc_*` entry points, or legacy globals have been mapped.
++`rav_compat` now exports the 45 NR6-HAL editor-module class identities and a subset of mission configuration is translated into RAV. It is still a compatibility foundation, not a complete behavioral replacement; see `docs/NR6_COMPATIBILITY_MATRIX.md`.
+ 
+diff --git a/mod.cpp b/mod.cpp
+--- a/mod.cpp
++++ b/mod.cpp
+@@ -1,5 +1,5 @@
+ name = "RAV HC AI";
+-version = "3.0.0";
++version = "3.1.0";
+ picture = "";
+ logo = "";
+ logoOver = "";
